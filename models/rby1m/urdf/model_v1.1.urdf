@@ -699,7 +699,7 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.350"/>
         <axis xyz="0 1 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 647Nm, 5rad/s^2, 120deg/s, -150deg, 90deg -->
+        <!-- 647Nm, 5rad/s^2, 120deg/s, -140deg, 80deg -->
         <limit effort="647.0"
                acceleration="5.0"
                velocity="2.09439510"
@@ -744,12 +744,12 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.309426548461"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 232.3Nm, 5rad/s^2, 180deg/s, -135deg, 135deg -->
+        <!-- 232.3Nm, 5rad/s^2, 180deg/s, -170deg, 170deg -->
         <limit effort="232.3"
                acceleration="5.0"
                velocity="3.141592654"
-               lower="-2.35619449"
-               upper="2.35619449"
+               lower="-2.967059728"
+               upper="2.967059728"
         />
     </joint>
 
@@ -849,12 +849,12 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 31Nm, 10rad/s^2, 120deg/s, -155deg, 155deg -->
+        <!-- 31Nm, 10rad/s^2, 120deg/s, -170deg, 170deg -->
         <limit effort="31.0"
                acceleration="10.0"
                velocity="2.094395102"
-               lower="-2.705260340"
-               upper="2.705260340"
+               lower="-2.967059728"
+               upper="2.967059728"
         />
     </joint>
 
@@ -954,12 +954,12 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 31Nm, 10rad/s^2, 120deg/s, -155deg, 155deg -->
+        <!-- 31Nm, 10rad/s^2, 120deg/s, -170deg, 170deg -->
         <limit effort="31.0"
                acceleration="10.0"
                velocity="2.094395102"
-               lower="-2.705260340"
-               upper="2.705260340"
+               lower="-2.967059728"
+               upper="2.967059728"
         />
     </joint>
 

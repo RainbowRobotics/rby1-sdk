@@ -699,8 +699,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.2965"/>
         <axis xyz="1 0 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 270Nm, 5rad/s^2, 120deg/s, -15deg, 15deg -->
-        <limit effort="270.0"
+        <!-- 647Nm, 5rad/s^2, 120deg/s, -15deg, 15deg -->
+        <limit effort="647.0"
                acceleration="5.0"
                velocity="2.09439510"
                lower="-0.261799388"
@@ -714,8 +714,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="0 1 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 270Nm, 5rad/s^2, 120deg/s, -30deg, 90deg -->
-        <limit effort="270.0"
+        <!-- 647Nm, 5rad/s^2, 120deg/s, -30deg, 90deg -->
+        <limit effort="647.0"
                acceleration="5.0"
                velocity="2.09439510"
                lower="-0.523598776"
@@ -729,8 +729,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.350"/>
         <axis xyz="0 1 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 270Nm, 5rad/s^2, 120deg/s, -150deg, 90deg -->
-        <limit effort="270.0"
+        <!-- 647Nm, 5rad/s^2, 120deg/s, -150deg, 90deg -->
+        <limit effort="647.0"
                acceleration="5.0"
                velocity="2.09439510"
                lower="-2.4434609528"
@@ -744,8 +744,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.350"/>
         <axis xyz="0 1 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 120Nm, 5rad/s^2, 180deg/s, -45deg, 90deg -->
-        <limit effort="120.0"
+        <!-- 232.3Nm, 5rad/s^2, 180deg/s, -45deg, 90deg -->
+        <limit effort="232.3"
                acceleration="5.0"
                velocity="3.141592654"
                lower="-0.785398163"
@@ -759,8 +759,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="1 0 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 120Nm, 5rad/s^2, 180deg/s, -30deg, 30deg -->
-        <limit effort="120.0"
+        <!-- 232.3Nm, 5rad/s^2, 180deg/s, -30deg, 30deg -->
+        <limit effort="232.3"
                acceleration="5.0"
                velocity="3.141592654"
                lower="-0.523598776"
@@ -774,8 +774,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.309426548461"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 120Nm, 5rad/s^2, 180deg/s, -135deg, 135deg -->
-        <limit effort="120.0"
+        <!-- 232.3Nm, 5rad/s^2, 180deg/s, -135deg, 135deg -->
+        <limit effort="232.3"
                acceleration="5.0"
                velocity="3.141592654"
                lower="-2.35619449"
@@ -789,8 +789,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 -0.220 0.080073451539 "/>
         <axis xyz="0.0 0.93969262 -0.34202014"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 70Nm, 10rad/s^2, 180deg/s, -180deg, 180deg -->
-        <limit effort="70.0"
+        <!-- 110Nm, 10rad/s^2, 180deg/s, -180deg, 180deg -->
+        <limit effort="110.0"
                acceleration="10.0"
                velocity="3.141592654"
                lower="-3.141592654"
@@ -804,8 +804,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="1 0 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 70Nm, 10rad/s^2, 180deg/s, -180deg, 1deg -->
-        <limit effort="70.0"
+        <!-- 110Nm, 10rad/s^2, 180deg/s, -180deg, 1deg -->
+        <limit effort="110.0"
                acceleration="10.0"
                velocity="3.141592654"
                lower="-3.141592654"
@@ -819,8 +819,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 70Nm, 10rad/s^2, 180deg/s, -180deg, 180deg -->
-        <limit effort="70.0"
+        <!-- 110Nm, 10rad/s^2, 180deg/s, -180deg, 180deg -->
+        <limit effort="110.0"
                acceleration="10.0"
                velocity="3.141592654"
                lower="-3.141592654"
@@ -834,8 +834,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.031 0.0 -0.276"/>
         <axis xyz="0 1 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 40Nm, 10rad/s^2, 180deg/s, -150deg, 1deg -->
-        <limit effort="40.0"
+        <!-- 54Nm, 10rad/s^2, 180deg/s, -150deg, 1deg -->
+        <limit effort="54.0"
                acceleration="10.0"
                velocity="3.141592654"
                lower="-2.617993878"
@@ -849,8 +849,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="-0.031 0.0 -0.256"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 10Nm, 10rad/s^2, 360deg/s, -180deg, 180deg -->
-        <limit effort="10.0"
+        <!-- 31Nm, 10rad/s^2, 360deg/s, -180deg, 180deg -->
+        <limit effort="31.0"
                acceleration="10.0"
                velocity="6.283185308"
                lower="-3.141592654"
@@ -864,8 +864,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="0 1 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 10Nm, 10rad/s^2, 360deg/s, -90deg, 110deg -->
-        <limit effort="10.0"
+        <!-- 31Nm, 10rad/s^2, 360deg/s, -90deg, 110deg -->
+        <limit effort="31.0"
                acceleration="10.0"
                velocity="6.283185308"
                lower="-1.570796327"
@@ -879,8 +879,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 8Nm, 10rad/s^2, 120deg/s, -155deg, 155deg -->
-        <limit effort="8.0"
+        <!-- 31Nm, 10rad/s^2, 120deg/s, -155deg, 155deg -->
+        <limit effort="31.0"
                acceleration="10.0"
                velocity="2.094395102"
                lower="-2.705260340"
@@ -894,8 +894,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.220 0.080073452 "/>
         <axis xyz="0.0 0.93969262 0.34202014"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 70Nm, 10rad/s^2, 180deg/s, -180deg, 180deg -->
-        <limit effort="70.0"
+        <!-- 110Nm, 10rad/s^2, 180deg/s, -180deg, 180deg -->
+        <limit effort="110.0"
                acceleration="10.0"
                velocity="3.141592654"
                lower="-3.141592654"
@@ -909,8 +909,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="1 0 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 70Nm, 10rad/s^2, 180deg/s, -1deg, 180deg -->
-        <limit effort="70.0"
+        <!-- 110Nm, 10rad/s^2, 180deg/s, -1deg, 180deg -->
+        <limit effort="110.0"
                acceleration="10.0"
                velocity="3.141592654"
                lower="-0.017453293"
@@ -924,8 +924,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 70Nm, 10rad/s^2, 180deg/s, -180deg, 180deg -->
-        <limit effort="70.0"
+        <!-- 110Nm, 10rad/s^2, 180deg/s, -180deg, 180deg -->
+        <limit effort="110.0"
                acceleration="10.0"
                velocity="3.141592654"
                lower="-3.141592654"
@@ -939,8 +939,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.031 0.0 -0.276"/>
         <axis xyz="0 1 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 40Nm, 10rad/s^2, 180deg/s, -150deg, 1deg -->
-        <limit effort="40.0"
+        <!-- 54Nm, 10rad/s^2, 180deg/s, -150deg, 1deg -->
+        <limit effort="54.0"
                acceleration="10.0"
                velocity="3.141592654"
                lower="-2.617993878"
@@ -954,8 +954,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="-0.031 0.0 -0.256"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 10Nm, 10rad/s^2, 360deg/s, -180deg, 180deg -->
-        <limit effort="10.0"
+        <!-- 31Nm, 10rad/s^2, 360deg/s, -180deg, 180deg -->
+        <limit effort="31.0"
                acceleration="10.0"
                velocity="6.283185308"
                lower="-3.141592654"
@@ -969,8 +969,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="0 1 0"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 10Nm, 10rad/s^2, 360deg/s, -90deg, 110deg -->
-        <limit effort="10.0"
+        <!-- 31Nm, 10rad/s^2, 360deg/s, -90deg, 110deg -->
+        <limit effort="31.0"
                acceleration="10.0"
                velocity="6.283185308"
                lower="-1.570796327"
@@ -984,8 +984,8 @@
         <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
         <axis xyz="0 0 1"/>
         <!-- Nm, rad/s^2, rad/s, (min) rad, (max) rad -->
-        <!-- 8Nm, 10rad/s^2, 120deg/s, -155deg, 155deg -->
-        <limit effort="8.0"
+        <!-- 31Nm, 10rad/s^2, 120deg/s, -155deg, 155deg -->
+        <limit effort="31.0"
                acceleration="10.0"
                velocity="2.094395102"
                lower="-2.705260340"

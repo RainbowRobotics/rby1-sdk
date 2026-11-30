@@ -1,3 +1,13 @@
+## v0.10.2 (2026-11-30)
+
+### 🐛 Fixes
+
+- **models**: match the MuJoCo models to the URDF inertials and joint ranges
+- **models**: widen the torso_5, arm_6 and head joint ranges
+- **models**: set the A/M URDF joint effort limits from the actuator ratings
+- **models**: update A/M URDF link inertials with measured masses
+- **robot**: report the left arm in the left-arm PID gain error
+
 ## v0.10.1 (2026-10-30)
 
 ### 🐛 Fixes

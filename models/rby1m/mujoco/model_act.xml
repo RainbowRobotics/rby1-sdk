@@ -25,28 +25,28 @@
     <velocity name="rr_wheel_act" joint="wheel_rr" ctrlrange="-3.14 3.14" />
     <velocity name="rl_wheel_act" joint="wheel_rl" ctrlrange="-3.14 3.14" />
 
-    <position name="link1_act" joint="torso_0" ctrlrange="-0.349066 0.349066" />
-    <position name="link2_act" joint="torso_1" ctrlrange="-1.0472 1.52173" />
-    <position name="link3_act" joint="torso_2" ctrlrange="-2.4434609528 1.3962634016" />
-    <position name="link4_act" joint="torso_3" ctrlrange="-0.785398 1.5708" />
-    <position name="link5_act" joint="torso_4" ctrlrange="-0.523599 0.523599" />
-    <position name="link6_act" joint="torso_5" ctrlrange="-1.5708 1.5708" />
+    <position name="link1_act" joint="torso_0" ctrlrange="-0.261799388 0.261799388" />
+    <position name="link2_act" joint="torso_1" ctrlrange="-0.523598776 1.570796327" />
+    <position name="link3_act" joint="torso_2" ctrlrange="-2.443460953 1.396263402" />
+    <position name="link4_act" joint="torso_3" ctrlrange="-0.785398163 1.570796327" />
+    <position name="link5_act" joint="torso_4" ctrlrange="-0.523598776 0.523598776" />
+    <position name="link6_act" joint="torso_5" ctrlrange="-2.967059728 2.967059728" />
 
-    <position name="right_arm_1_act" joint="right_arm_0" ctrlrange="-2.35619 2.35619" />
-    <position name="right_arm_2_act" joint="right_arm_1" ctrlrange="-3.14159 0.05" />
-    <position name="right_arm_3_act" joint="right_arm_2" ctrlrange="-2.0944 2.0944" />
-    <position name="right_arm_4_act" joint="right_arm_3" ctrlrange="-2.61799 0.01" />
-    <position name="right_arm_5_act" joint="right_arm_4" ctrlrange="-6.28319 6.28319" />
-    <position name="right_arm_6_act" joint="right_arm_5" ctrlrange="-1.74533 2.00713" />
-    <position name="right_arm_7_act" joint="right_arm_6" ctrlrange="-2.96706 2.96706" />
+    <position name="right_arm_1_act" joint="right_arm_0" ctrlrange="-3.141592654 3.141592654" />
+    <position name="right_arm_2_act" joint="right_arm_1" ctrlrange="-3.141592654 0.017453293" />
+    <position name="right_arm_3_act" joint="right_arm_2" ctrlrange="-3.141592654 3.141592654" />
+    <position name="right_arm_4_act" joint="right_arm_3" ctrlrange="-2.617993878 0.017453293" />
+    <position name="right_arm_5_act" joint="right_arm_4" ctrlrange="-3.141592654 3.141592654" />
+    <position name="right_arm_6_act" joint="right_arm_5" ctrlrange="-1.570796327 1.919862177" />
+    <position name="right_arm_7_act" joint="right_arm_6" ctrlrange="-2.967059728 2.967059728" />
 
-    <position name="left_arm_1_act" joint="left_arm_0" ctrlrange="-2.35619 2.35619" />
-    <position name="left_arm_2_act" joint="left_arm_1" ctrlrange="-0.05 3.14159" />
-    <position name="left_arm_3_act" joint="left_arm_2" ctrlrange="-2.0944 2.0944" />
-    <position name="left_arm_4_act" joint="left_arm_3" ctrlrange="-2.61799 0.01" />
-    <position name="left_arm_5_act" joint="left_arm_4" ctrlrange="-6.28319 6.28319" />
-    <position name="left_arm_6_act" joint="left_arm_5" ctrlrange="-1.74533 2.00713" />
-    <position name="left_arm_7_act" joint="left_arm_6" ctrlrange="-2.96706 2.96706" />
+    <position name="left_arm_1_act" joint="left_arm_0" ctrlrange="-3.141592654 3.141592654" />
+    <position name="left_arm_2_act" joint="left_arm_1" ctrlrange="-0.017453293 3.141592654" />
+    <position name="left_arm_3_act" joint="left_arm_2" ctrlrange="-3.141592654 3.141592654" />
+    <position name="left_arm_4_act" joint="left_arm_3" ctrlrange="-2.617993878 0.017453293" />
+    <position name="left_arm_5_act" joint="left_arm_4" ctrlrange="-3.141592654 3.141592654" />
+    <position name="left_arm_6_act" joint="left_arm_5" ctrlrange="-1.570796327 1.919862177" />
+    <position name="left_arm_7_act" joint="left_arm_6" ctrlrange="-2.967059728 2.967059728" />
 
     <position name="head_0_act" joint="head_0" ctrlrange="-0.523 0.523" />
     <position name="head_1_act" joint="head_1" ctrlrange="-0.35 1.57" />

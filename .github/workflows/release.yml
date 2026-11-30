@@ -79,7 +79,7 @@ jobs:
       matrix:
         # Linux wheels are built only on 22.04 (glibc 2.35): 24.04 jobs produced wheels with the same
         # file name, and whichever was downloaded last would not import on Ubuntu 22.04 / JetPack 6.
-        os: [ ubuntu-22.04, ubuntu-22.04-arm, windows-2022, macos-14, macos-15, macos-26 ]
+        os: [ ubuntu-22.04, ubuntu-22.04-arm, windows-2022, macos-15, macos-26 ]
         python-version: [ '3.13', '3.12', '3.11', '3.10' ]
 
     defaults:
@@ -174,8 +174,6 @@ jobs:
             tag: linux-armv8-gcc13
           - os: windows-2022
             tag: windows-x86_64-msvc194
-          - os: macos-14
-            tag: macos-armv8-appleclang15
           - os: macos-15
             tag: macos-armv8-appleclang16
           - os: macos-26

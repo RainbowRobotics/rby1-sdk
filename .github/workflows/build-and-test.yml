@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-22.04, ubuntu-24.04, windows-2022, macos-14, macos-15, macos-26, ubuntu-22.04-arm, ubuntu-24.04-arm ]
+        os: [ ubuntu-22.04, ubuntu-24.04, windows-2022, macos-15, macos-26, ubuntu-22.04-arm, ubuntu-24.04-arm ]
         python-version: [ '3.10', '3.12' ]
 
     steps:
@@ -49,8 +49,6 @@ jobs:
             tag: linux-armv8-gcc13
           - os: windows-2022
             tag: windows-x86_64-msvc194
-          - os: macos-14
-            tag: macos-armv8-appleclang15
           - os: macos-15
             tag: macos-armv8-appleclang16
           - os: macos-26

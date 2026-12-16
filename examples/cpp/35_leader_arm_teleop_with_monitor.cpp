@@ -10,6 +10,7 @@
 
 //  Usage example:
 //      ./example_35_leader_arm_teleop_with_monitor --address 192.168.30.1:50051 --model a --servo 'torso_.*|right_arm_.*|left_arm_.*' --mode position --mode position
+//      ./example_35_leader_arm_teleop_with_monitor --address 192.168.30.1:50051 --model a --leader-arm-model leader_arm_ypr
 
 //  Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 
@@ -60,6 +61,7 @@ std::string ToLower(std::string v) {
 void PrintUsage(const char* prog) {
   std::cerr << "Usage: " << prog
             << " --address <server address> [--model a|m] [--power <regex>] [--servo <regex>] [--mode position|impedance]"
+               " [--leader-arm-model leader_arm|leader_arm_ypr]"
             << std::endl;
   std::cerr << "   or: " << prog << " <server address> [model] [power_regex] [servo_regex] [mode]" << std::endl;
 }
@@ -489,9 +491,9 @@ Eigen::Matrix<double, 14, 1> calc_torque_for_limit_avoid(Eigen::Matrix<double, 1
 }
 
 void control_loop_for_leader_arm(dynamixel::PortHandler* portHandler, dynamixel::PacketHandler* packetHandler,
-                                 std::vector<int> activeIDs) {
+                                 std::vector<int> activeIDs, std::string model_path) {
 
-  auto robot = std::make_shared<rb::dyn::Robot<14>>(LoadRobotFromURDF(PATH "/leader_arm.urdf", "Base"));
+  auto robot = std::make_shared<rb::dyn::Robot<14>>(LoadRobotFromURDF(model_path, "Base"));
   auto state = robot->MakeState<std::vector<std::string>, std::vector<std::string>>(
       {"Base", "Link_0R", "Link_1R", "Link_2R", "Link_3R", "Link_4R", "Link_5R", "Link_6R", "Link_0L", "Link_1L",
        "Link_2L", "Link_3L", "Link_4L", "Link_5L", "Link_6L"},
@@ -879,7 +881,7 @@ void control_loop_for_gripper(dynamixel::PortHandler* portHandler, dynamixel::Pa
 
 template <typename ModelT>
 int RunTeleoperation(const std::string& address, const std::string& power, const std::string& servo,
-                     const std::string& mode) {
+                     const std::string& mode, const std::string& leader_arm_model) {
   const std::string mode_lower = ToLower(mode);
   if (mode_lower != "position" && mode_lower != "impedance") {
     std::cerr << "Unsupported mode: " << mode << " (supported: position, impedance)" << std::endl;
@@ -1045,7 +1047,8 @@ int RunTeleoperation(const std::string& address, const std::string& power, const
     }
   }
 
-  std::thread leader_arm_handler(control_loop_for_leader_arm, portHandler, packetHandler, activeIDs);
+  std::thread leader_arm_handler(control_loop_for_leader_arm, portHandler, packetHandler, activeIDs,
+                                 MODELS_PATH "/" + leader_arm_model + "/model.urdf");
 
   auto shutdown_after_leader_started = [&](const std::string& reason) -> int {
     std::cerr << reason << std::endl;
@@ -1339,6 +1342,8 @@ int main(int argc, char** argv) {
   std::string power = kAll;
   std::string servo = kAll;
   std::string mode = "position";
+  // Leader arm model folder under models/: "leader_arm" (original wrist) or "leader_arm_ypr" (YPR wrist)
+  std::string leader_arm_model = "leader_arm";
 
   if (argc >= 2 && std::string(argv[1]).rfind("--", 0) != 0) {
     address = argv[1];
@@ -1367,6 +1372,8 @@ int main(int argc, char** argv) {
         servo = argv[++i];
       } else if (arg == "--mode" && i + 1 < argc) {
         mode = argv[++i];
+      } else if (arg == "--leader-arm-model" && i + 1 < argc) {
+        leader_arm_model = argv[++i];
       } else {
         std::cerr << "Unknown or incomplete argument: " << arg << std::endl;
         PrintUsage(argv[0]);
@@ -1383,9 +1390,14 @@ int main(int argc, char** argv) {
 
   model = ToLower(model);
   mode = ToLower(mode);
+  if (leader_arm_model != "leader_arm" && leader_arm_model != "leader_arm_ypr") {
+    std::cerr << "Unknown leader arm model: " << leader_arm_model << std::endl;
+    PrintUsage(argv[0]);
+    return 1;
+  }
 
-  if (model == "a") return RunTeleoperation<y1_model::A>(address, power, servo, mode);
-  if (model == "m") return RunTeleoperation<y1_model::M>(address, power, servo, mode);
+  if (model == "a") return RunTeleoperation<y1_model::A>(address, power, servo, mode, leader_arm_model);
+  if (model == "m") return RunTeleoperation<y1_model::M>(address, power, servo, mode, leader_arm_model);
 
   std::cerr << "Unsupported model: " << model << " (supported: a, m)" << std::endl;
   return 1;

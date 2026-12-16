@@ -10,6 +10,7 @@
 //
 // Usage example:
 //   ./example_20_leader_arm_state_check --address 192.168.30.1:50051 --model a
+//   ./example_20_leader_arm_state_check --address 192.168.30.1:50051 --model a --leader-arm-model leader_arm_ypr
 //
 // Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 //
@@ -55,12 +56,14 @@ std::string ToLower(std::string v) {
 }
 
 void PrintUsage(const char* prog) {
-  std::cerr << "Usage: " << prog << " --address <server address> [--model a|m|ub]" << std::endl;
+  std::cerr << "Usage: " << prog
+            << " --address <server address> [--model a|m|ub] [--leader-arm-model leader_arm|leader_arm_ypr]"
+            << std::endl;
   std::cerr << "   or: " << prog << " <server address> [model]" << std::endl;
 }
 
 template <typename ModelT>
-int Run(const std::string& address) {
+int Run(const std::string& address, const std::string& leader_arm_model) {
   auto robot = Robot<ModelT>::Create(address);
   robot->Connect();
 
@@ -102,7 +105,7 @@ int Run(const std::string& address) {
     return 1;
   }
 
-  leader_arm->SetModelPath(MODELS_PATH "/leader_arm/model.urdf");
+  leader_arm->SetModelPath(MODELS_PATH "/" + leader_arm_model + "/model.urdf");
   leader_arm->SetControlPeriod(0.01);
   const auto active_ids = leader_arm->Initialize(true);
   if (active_ids.size() != upc::LeaderArm::kDeivceCount) {
@@ -149,6 +152,8 @@ int Run(const std::string& address) {
 int main(int argc, char** argv) {
   std::string address;
   std::string model = "a";
+  // Leader arm model folder under models/: "leader_arm" (original wrist) or "leader_arm_ypr" (YPR wrist)
+  std::string leader_arm_model = "leader_arm";
 
   for (int i = 1; i < argc; ++i) {
     std::string arg = argv[i];
@@ -156,6 +161,8 @@ int main(int argc, char** argv) {
       address = argv[++i];
     } else if (arg == "--model" && i + 1 < argc) {
       model = argv[++i];
+    } else if (arg == "--leader-arm-model" && i + 1 < argc) {
+      leader_arm_model = argv[++i];
     } else if (arg.rfind("--", 0) == 0) {
       PrintUsage(argv[0]);
       return 1;
@@ -175,12 +182,17 @@ int main(int argc, char** argv) {
   }
 
   model = ToLower(model);
+  if (leader_arm_model != "leader_arm" && leader_arm_model != "leader_arm_ypr") {
+    std::cerr << "Unknown leader arm model: " << leader_arm_model << std::endl;
+    PrintUsage(argv[0]);
+    return 1;
+  }
 
   if (model == "a") {
-    return Run<y1_model::A>(address);
+    return Run<y1_model::A>(address, leader_arm_model);
   }
   if (model == "m") {
-    return Run<y1_model::M>(address);
+    return Run<y1_model::M>(address, leader_arm_model);
   }
 
   std::cerr << "Unknown model: " << model << std::endl;

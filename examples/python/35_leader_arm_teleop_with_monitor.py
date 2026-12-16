@@ -15,6 +15,7 @@
 #
 # Usage example:
 #     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --mode impedance
+#     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm_ypr
 #
 # Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 #
@@ -41,6 +42,9 @@ import sys
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 # URDF_PATH = os.path.join(SCRIPT_DIR, "models", "leader_arm", "model.urdf")
 URDF_PATH = os.path.join(SCRIPT_DIR, "../../models/leader_arm", "model.urdf") # /../../models/leader_arm/model.urdf
+MODELS_DIR = os.path.join(SCRIPT_DIR, "../../models")
+# Leader arm model folders under models/: the original wrist and the YPR (parallelogram) wrist
+LEADER_ARM_MODELS = ("leader_arm", "leader_arm_ypr")
 LEADER_ARM_DEVICE_NAME = rby.upc.resolve_leader_arm_device_name()
 
 GRIPPER_DIRECTION = False
@@ -951,7 +955,8 @@ def move_leader_arm_to_pose(
 # ============================================================
 # Main
 # ============================================================
-def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT_ALIGN_DURATION):
+def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT_ALIGN_DURATION,
+         leader_arm_model="leader_arm"):
     # ===== 1. CONNECT ROBOT & POWER ON 12V / SERVOS (FIRST) =====
     print("\n[Step 1/5] Connecting to Follower Robot & Powering On 12V / Servos...")
     robot = rby.create_robot(address, model_name)
@@ -1047,6 +1052,7 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
     leader_arm = LeaderArm(
         control_period=Settings.leader_arm_loop_period,
     )
+    leader_arm.SetModelPath(os.path.join(MODELS_DIR, leader_arm_model, "model.urdf"))
     leader_arm.set_max_retries(max_tool_retries=MAX_RETRY_COUNT_TOOL, max_joint_retries=MAX_RETRY_COUNT_JOINT)
     active_ids = leader_arm.initialize(verbose=True)
 
@@ -1591,6 +1597,13 @@ if __name__ == "__main__":
         default=4.0,
         help="Duration (seconds) for leader arm posture alignment to ready pose (default: 4.0, 0 to skip)",
     )
+    parser.add_argument(
+        "--leader-arm-model",
+        type=str,
+        default="leader_arm",
+        choices=LEADER_ARM_MODELS,
+        help="Leader arm model folder under models/ (default: 'leader_arm'; 'leader_arm_ypr' for the YPR wrist)",
+    )
     args = parser.parse_args()
 
     main(
@@ -1600,4 +1613,5 @@ if __name__ == "__main__":
         servo=args.servo,
         control_mode=args.mode,
         align_duration=args.align_duration,
+        leader_arm_model=args.leader_arm_model,
     )

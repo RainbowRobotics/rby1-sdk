@@ -14,6 +14,7 @@
 #
 # Usage example:
 #     python 20_leader_arm_state_check.py --address 192.168.30.1:50051 --model m
+#     python 20_leader_arm_state_check.py --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm_ypr
 #
 # Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 #
@@ -38,6 +39,9 @@ import sys
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 # URDF_PATH = os.path.join(SCRIPT_DIR, "models", "leader_arm", "model.urdf")
 URDF_PATH = os.path.join(SCRIPT_DIR, "../../models/leader_arm", "model.urdf") # /../../models/leader_arm/model.urdf
+MODELS_DIR = os.path.join(SCRIPT_DIR, "../../models")
+# Leader arm model folders under models/: the original wrist and the YPR (parallelogram) wrist
+LEADER_ARM_MODELS = ("leader_arm", "leader_arm_ypr")
 LEADER_ARM_DEVICE_NAME = rby.upc.resolve_leader_arm_device_name()
 
 # ============================================================
@@ -662,7 +666,7 @@ class LeaderArm:
             self.initialized = False
 
 
-def main(address, model):
+def main(address, model, leader_arm_model="leader_arm"):
     robot = rby.create_robot(address, model)
     try:
         robot.connect()
@@ -703,6 +707,7 @@ def main(address, model):
         sys.exit(1)
 
     leader_arm = LeaderArm(control_period=0.01)
+    leader_arm.SetModelPath(os.path.join(MODELS_DIR, leader_arm_model, "model.urdf"))
     leader_arm.set_max_retries(max_tool_retries=MAX_RETRY_COUNT_TOOL, max_joint_retries=MAX_RETRY_COUNT_JOINT)
 
     if not leader_arm.initialize(verbose=True):
@@ -930,6 +935,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Leader Arm State Check & Monitor")
     parser.add_argument("--address", type=str, required=True, help="Robot address (e.g. 192.168.30.1:50051)")
     parser.add_argument("--model", type=str, default="a", help="Robot Model Name (default: 'a')")
+    parser.add_argument(
+        "--leader-arm-model",
+        type=str,
+        default="leader_arm",
+        choices=LEADER_ARM_MODELS,
+        help="Leader arm model folder under models/ (default: 'leader_arm'; 'leader_arm_ypr' for the YPR wrist)",
+    )
     args = parser.parse_args()
 
-    main(address=args.address, model=args.model)
+    main(address=args.address, model=args.model, leader_arm_model=args.leader_arm_model)

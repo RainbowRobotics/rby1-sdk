@@ -43,7 +43,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 URDF_PATH = os.path.join(SCRIPT_DIR, "../../models/leader_arm", "model.urdf") # /../../models/leader_arm/model.urdf
 MODELS_DIR = os.path.join(SCRIPT_DIR, "../../models")
 # Leader arm model folders under models/: the original wrist and the YPR (parallelogram) wrist.
-# "auto" lets the robot's model and version decide (M v1.3 / v1.4 ship with the YPR-wrist leader arm).
+# "auto" lets the robot's model and version decide (v1.3 / v1.4 robots ship with the YPR-wrist leader arm).
 LEADER_ARM_MODELS = ("leader_arm", "leader_arm_ypr")
 LEADER_ARM_MODEL_CHOICES = ("auto",) + LEADER_ARM_MODELS
 LEADER_ARM_DEVICE_NAME = rby.upc.resolve_leader_arm_device_name()

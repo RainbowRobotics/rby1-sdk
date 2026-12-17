@@ -17,10 +17,10 @@
 #     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --mode impedance
 #     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm_ypr
 #
-# --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF (M v1.3 / v1.4 ship
-# with the YPR-wrist leader arm).
+# --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF (v1.3 / v1.4 robots of
+# any model ship with the YPR-wrist leader arm).
 #
-# Ready pose: READY_POSE puts right_arm_5 / left_arm_5 at 70 deg, beyond the YPR wrist (+-50 deg) of both the M v1.3 /
+# Ready pose: READY_POSE puts right_arm_5 / left_arm_5 at 70 deg, beyond the YPR wrist (+-50 deg) of both the v1.3 /
 # v1.4 robot and the YPR leader arm. On such a robot, or with leader_arm_ypr, the example uses READY_POSE_WRIST_STRAIGHT
 # (the same pose with the wrist at 0 deg) and prints which pose it chose.
 #
@@ -51,7 +51,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 URDF_PATH = os.path.join(SCRIPT_DIR, "../../models/leader_arm", "model.urdf") # /../../models/leader_arm/model.urdf
 MODELS_DIR = os.path.join(SCRIPT_DIR, "../../models")
 # Leader arm model folders under models/: the original wrist and the YPR (parallelogram) wrist.
-# "auto" lets the robot's model and version decide (M v1.3 / v1.4 ship with the YPR-wrist leader arm).
+# "auto" lets the robot's model and version decide (v1.3 / v1.4 robots ship with the YPR-wrist leader arm).
 LEADER_ARM_MODELS = ("leader_arm", "leader_arm_ypr")
 LEADER_ARM_MODEL_CHOICES = ("auto",) + LEADER_ARM_MODELS
 LEADER_ARM_DEVICE_NAME = rby.upc.resolve_leader_arm_device_name()
@@ -102,7 +102,7 @@ READY_POSE = {
 }
 
 # READY_POSE with the wrist straight (right_arm_5 / left_arm_5 at 0 deg instead of 70 deg), for the YPR wrist: the
-# M v1.3 / v1.4 robot (right_arm_5 / left_arm_5 -50..50 deg) and the YPR leader arm (J5_Wrist_Pitch_R /
+# v1.3 / v1.4 robot (right_arm_5 / left_arm_5 -50..50 deg) and the YPR leader arm (J5_Wrist_Pitch_R /
 # J12_Wrist_Pitch_L -50..50 deg) cannot reach 70 deg. Zeroing the wrist is the same rule rby1-lerobot used to derive its
 # v1.3 ready pose from the v1.2 one; the other joints are unchanged so the rest of the posture stays as tested.
 READY_POSE_WRIST_STRAIGHT = {
@@ -1048,8 +1048,8 @@ def read_robot_info(robot):
 def robot_wrist(robot_info):
     """("ypr" | "original" | "unknown", detail) for the robot's own wrist.
 
-    "ypr" is the YPR wrist of the M v1.3 / v1.4 (right_arm_5 / left_arm_5 -50..50 deg). Every M v1.3 / v1.4 ships with
-    the YPR leader arm and has the YPR robot wrist, so the SDK's model/version -> leader arm mapping also answers this;
+    "ypr" is the YPR wrist of v1.3 / v1.4 robots (right_arm_5 / left_arm_5 -50..50 deg). Every v1.3 / v1.4 robot ships
+    with the YPR leader arm and has the YPR robot wrist, so the SDK's model/version -> leader arm mapping also answers this;
     reusing it keeps one place that knows which versions have that wrist. "unknown" (no robot info, an rby1-sdk
     without the resolver, or a resolver fallback such as an unversioned M core reporting v1.0) is kept apart from
     "original" so the printed reason never claims a wrist type that was not read from the robot.
@@ -1071,7 +1071,7 @@ def robot_wrist(robot_info):
 def select_ready_pose(robot_model_name, robot_info, leader_arm_model):
     """(pose, description) of the ready pose used for both the robot and the leader arm alignment target.
 
-    READY_POSE puts right_arm_5 / left_arm_5 at 70 deg. That is outside the YPR wrist of the M v1.3 / v1.4 robot and
+    READY_POSE puts right_arm_5 / left_arm_5 at 70 deg. That is outside the YPR wrist of the v1.3 / v1.4 robot and
     outside the YPR leader arm (J5_Wrist_Pitch_R / J12_Wrist_Pitch_L -50..50 deg), and the same pose drives both, so
     either one having the YPR wrist selects READY_POSE_WRIST_STRAIGHT. Everything else, including a robot whose wrist
     cannot be told, keeps READY_POSE unchanged.

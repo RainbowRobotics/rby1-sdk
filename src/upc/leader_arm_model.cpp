@@ -13,18 +13,17 @@ namespace {
 using rb::upc::LeaderArmModelSelection;
 
 // Table-driven rule set (open/closed): shipping the YPR leader arm with another robot version is one new row, not a
-// new branch. Exact (major, minor) rows instead of a range ("M >= 1.3") so a future version never picks a leader arm
-// silently.
+// new branch. Exact (major, minor) rows instead of a range (">= 1.3") so a future version never picks a leader arm
+// silently. The rows hold for every robot model (A, M, UB): the leader arm follows the robot version, not the model.
 struct LeaderArmModelRule {
-  std::string_view robot_model_name;  // normalised (upper case)
   int major;
   int minor;
   std::string_view leader_arm_model;
 };
 
 const std::array kLeaderArmModelRules{
-    LeaderArmModelRule{"M", 1, 3, rb::upc::kLeaderArmYprModelName},
-    LeaderArmModelRule{"M", 1, 4, rb::upc::kLeaderArmYprModelName},
+    LeaderArmModelRule{1, 3, rb::upc::kLeaderArmYprModelName},
+    LeaderArmModelRule{1, 4, rb::upc::kLeaderArmYprModelName},
 };
 
 // Names the core reports in RobotInfo::robot_model_name (y1_model::*::kModelName).
@@ -112,13 +111,14 @@ LeaderArmModelSelection ResolveLeaderArmModel(std::string_view robot_model_name,
 
   const std::string label = name + " v" + std::to_string(version->major) + "." + std::to_string(version->minor);
   for (const auto& rule : kLeaderArmModelRules) {
-    if (rule.robot_model_name == name && rule.major == version->major && rule.minor == version->minor) {
+    if (rule.major == version->major && rule.minor == version->minor) {
       return {std::string(rule.leader_arm_model), "auto: " + label, false};
     }
   }
 
   // A core built without ROBOT_MODEL_VERSION reports "v1.0" (core-deploy and sim images do by default), so on M it
-  // may be a v1.3/v1.4 robot. A and UB v1.0 stay quiet: no YPR leader arm ships with them.
+  // may be a v1.3/v1.4 robot. A and UB v1.0 stay quiet: no v1.3/v1.4 core exists for them yet, and UB always reports
+  // v1.0, so a warning there would fire on every healthy robot.
   if (name == "M" && version->major == 1 && version->minor == 0) {
     return Fallback("auto: " + label + " may be an unversioned build");
   }

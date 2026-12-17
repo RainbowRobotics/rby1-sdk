@@ -12,8 +12,8 @@
 //   ./example_20_leader_arm_state_check --address 192.168.30.1:50051 --model a
 //   ./example_20_leader_arm_state_check --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm_ypr
 //
-// --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF (M v1.3 / v1.4 ship
-// with the YPR-wrist leader arm). Pass leader_arm or leader_arm_ypr to override it.
+// --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF (v1.3 / v1.4 robots of
+// any model ship with the YPR-wrist leader arm). Pass leader_arm or leader_arm_ypr to override it.
 //
 // Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 //

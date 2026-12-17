@@ -37,7 +37,8 @@ struct RBY1_SDK_API LeaderArmModelSelection {
 /// Rules (matching is case-insensitive and ignores surrounding whitespace):
 /// - The name must be A, M or UB.
 /// - The version must match ^v?(\d+)\.(\d+)(\.\d+)?([-+].*)?$ and is compared as integers ("V1.03" == "v1.3").
-/// - M v1.3 and M v1.4 -> kLeaderArmYprModelName; every other valid pair -> kLeaderArmModelName.
+/// - Version v1.3 or v1.4 of any robot model (A, M, UB) -> kLeaderArmYprModelName; every other valid pair ->
+///   kLeaderArmModelName.
 /// - Falls back to kLeaderArmModelName (fallback = true) for an unknown name, an empty or malformed version, and
 ///   M v1.0, which a core built without a model version also reports.
 ///

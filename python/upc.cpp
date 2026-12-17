@@ -91,8 +91,8 @@ fallback : bool
       "robot_model_name"_a, "robot_model_version"_a, R"doc(
 Map a robot model name and version to the leader arm model it ships with.
 
-M v1.3 and M v1.4 ship with the YPR-wrist leader arm (``'leader_arm_ypr'``); every other robot
-with the original one (``'leader_arm'``).
+Robots of version v1.3 and v1.4 (any model: A, M or UB) ship with the YPR-wrist leader arm
+(``'leader_arm_ypr'``); every other robot with the original one (``'leader_arm'``).
 
 Matching ignores case and surrounding whitespace. The version must look like ``v1.3``, ``1.3``,
 ``v1.3.0`` or ``v1.3-rc`` and is compared as integers. ``fallback`` is True (model

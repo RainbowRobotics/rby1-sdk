@@ -12,8 +12,8 @@
 //      ./example_35_leader_arm_teleop_with_monitor --address 192.168.30.1:50051 --model a --servo 'torso_.*|right_arm_.*|left_arm_.*' --mode position --mode position
 //      ./example_35_leader_arm_teleop_with_monitor --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm_ypr
 //
-//  --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF (M v1.3 / v1.4 ship
-//  with the YPR-wrist leader arm). Pass leader_arm or leader_arm_ypr to override it.
+//  --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF (v1.3 / v1.4 robots of
+//  any model ship with the YPR-wrist leader arm). Pass leader_arm or leader_arm_ypr to override it.
 
 //  Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 
@@ -247,7 +247,7 @@ bool IsLeaderArmWristPitch(int joint) { return joint == 5 || joint == 12; }
 // Barrier windows for the selected leader arm: the tuned windows with every finite bound kept at least
 // kLeaderArmStopMargin inside the URDF limits. All leader_arm windows already are, so they stay as tuned.
 // On leader_arm_ypr the wrist pitch window is symmetric, URDF range minus the margin on both sides (-45..45 deg): the
-// YPR leader arm wrist and the M v1.3 robot wrist (right_arm_5 / left_arm_5) are both symmetric +-50 deg, and the 0 deg
+// YPR leader arm wrist and the v1.3 robot wrist (right_arm_5 / left_arm_5) are both symmetric +-50 deg, and the 0 deg
 // lower bound of the original tuning has no recorded reason, so it is not carried over to a different mechanism.
 std::optional<std::vector<LeaderArmSoftLimit>> LeaderArmSoftLimits(const std::string& leader_arm_model,
                                                                    const LeaderArmJointLimits& limits) {

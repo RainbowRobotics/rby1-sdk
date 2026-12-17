@@ -33,7 +33,7 @@ void TestResolveTable() {
   const std::string ypr = upc::kLeaderArmYprModelName;
   const std::string legacy = upc::kLeaderArmModelName;
   const std::vector<ResolveCase> cases{
-      // YPR leader arm ships with every M v1.3 / v1.4; normalisation must not lose them.
+      // YPR leader arm ships with every v1.3 / v1.4 robot; normalisation must not lose them.
       {"M", "v1.3", ypr, false, "auto: M v1.3"},
       {"m", "1.3", ypr, false, "auto: M v1.3"},
       {"M", "V1.4", ypr, false, "auto: M v1.4"},
@@ -42,16 +42,20 @@ void TestResolveTable() {
       {"M", "V1.03", ypr, false, "auto: M v1.3"},
       {"M", "v1.3-rc1", ypr, false, "auto: M v1.3"},
       {"M", "1.4+build5", ypr, false, "auto: M v1.4"},
+      // The rule follows the version, not the model: A and UB v1.3 / v1.4 get the YPR leader arm too.
+      {"A", "v1.3", ypr, false, "auto: A v1.3"},
+      {"a", "1.4", ypr, false, "auto: A v1.4"},
+      {"UB", "v1.4", ypr, false, "auto: UB v1.4"},
+      {"ub", "v1.3", ypr, false, "auto: UB v1.3"},
       // Everything else that is well formed gets the original leader arm, quietly.
       {"M", "v1.2", legacy, false, "auto: M v1.2"},
       {"M", "v1.1", legacy, false, "auto: M v1.1"},
       {"M", "v1.5", legacy, false, "auto: M v1.5"},
       {"M", "v2.3", legacy, false, "auto: M v2.3"},
-      {"A", "v1.3", legacy, false, "auto: A v1.3"},
-      {"A", "v1.4", legacy, false, "auto: A v1.4"},
       {"A", "v1.0", legacy, false, "auto: A v1.0"},
+      {"A", "v1.2", legacy, false, "auto: A v1.2"},
+      {"UB", "v1.5", legacy, false, "auto: UB v1.5"},
       {"UB", "v1.0", legacy, false, "auto: UB v1.0"},
-      {"ub", "v1.3", legacy, false, "auto: UB v1.3"},
       // Fallbacks: auto cannot decide.
       {"M", "v1.0", legacy, true, "auto: M v1.0 may be an unversioned build"},
       {"M", "1.0", legacy, true, "auto: M v1.0 may be an unversioned build"},

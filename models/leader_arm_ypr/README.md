@@ -53,8 +53,8 @@ assert robot.get_dof() == 14
 
 ### Selecting the model
 
-RB-Y1 Model M v1.3 and v1.4 ship with this leader arm; every other robot ships with the original one. The SDK picks the
-model from the robot's `RobotInfo` (`robot_model_name`, `robot_model_version`):
+RB-Y1 robots of version v1.3 and v1.4 (any model) ship with this leader arm; every other robot ships with the original
+one. The SDK picks the model from the robot's `RobotInfo` (`robot_model_name`, `robot_model_version`):
 
 ```python
 import rby1_sdk as rby

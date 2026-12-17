@@ -73,6 +73,9 @@ leader_arm.set_model_path(str(rby.upc.leader_arm_model_path(selection.model)))
 
 The leader arm examples (`examples/python/20_*`, `35_*` and `examples/cpp/20_*`, `35_*`) use `--leader-arm-model auto`
 by default and print the chosen model; pass `--leader-arm-model leader_arm_ypr` or `leader_arm` to override it.
+`examples/python/35_*` does not support `leader_arm_ypr` yet: its ready pose puts `right_arm_5` / `left_arm_5` at 70°,
+beyond the YPR wrist pitch stop (±50°), so it exits before power-on when `leader_arm_ypr` is selected (also by `auto` on
+M v1.3 / v1.4). Use `examples/cpp/35_*` with the YPR leader arm until a YPR ready pose is chosen.
 
 ### Other tools
 

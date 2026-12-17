@@ -15,9 +15,15 @@
 #
 # Usage example:
 #     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --mode impedance
-#     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm_ypr
+#     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm
 #
-# --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF.
+# --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF (M v1.3 / v1.4 ship
+# with the YPR-wrist leader arm).
+#
+# Not supported yet: the YPR-wrist leader arm (leader_arm_ypr, the auto choice on M v1.3 / v1.4). READY_POSE puts
+# right_arm_5 / left_arm_5 at 70 deg, beyond its J5_Wrist_Pitch_R / J12_Wrist_Pitch_L stop (+-50 deg), so this example
+# refuses leader_arm_ypr and exits before anything is powered or moved. A ready pose for the YPR wrist is still open;
+# until then use the C++ example 35, whose ready pose fits both leader arms.
 #
 # Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 #

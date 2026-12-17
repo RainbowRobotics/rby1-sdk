@@ -25,6 +25,7 @@ add_library(rby1-sdk ${LIBRARY_TYPE}
 
         upc/device.cpp
         upc/leader_arm.cpp
+        upc/leader_arm_model.cpp
 
         net/real_time_control_protocol.cpp
 

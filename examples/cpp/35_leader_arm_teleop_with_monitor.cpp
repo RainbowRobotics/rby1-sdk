@@ -33,6 +33,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <csignal>
 #include <cstdint>
 #include <cstring>
@@ -40,8 +41,10 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <mutex>
 #include <optional>
+#include <sstream>
 #include <thread>
 #include <type_traits>
 #include "dynamixel_sdk.h"
@@ -160,6 +163,104 @@ void SignalHandler(int) { g_stop_requested = 1; }
 
 std::vector<double> torque_constant = {1.6591, 1.6591, 1.6591, 1.3043, 1.3043, 1.3043, 1.3043,
                                        1.6591, 1.6591, 1.6591, 1.3043, 1.3043, 1.3043, 1.3043};
+
+// The 14 leader arm motors in bus ID order. The same names index the URDF joint limits and the gravity model.
+const std::vector<std::string> kLeaderArmLinkNames = {"Base",    "Link_0R", "Link_1R", "Link_2R", "Link_3R",
+                                                      "Link_4R", "Link_5R", "Link_6R", "Link_0L", "Link_1L",
+                                                      "Link_2L", "Link_3L", "Link_4L", "Link_5L", "Link_6L"};
+const std::vector<std::string> kLeaderArmJointNames = {
+    "J0_Shoulder_Pitch_R", "J1_Shoulder_Roll_R", "J2_Shoulder_Yaw_R", "J3_Elbow_R",       "J4_Wrist_Yaw1_R",
+    "J5_Wrist_Pitch_R",    "J6_Wrist_Yaw2_R",    "J7_Shoulder_Pitch_L", "J8_Shoulder_Roll_L", "J9_Shoulder_Yaw_L",
+    "J10_Elbow_L",         "J11_Wrist_Yaw1_L",   "J12_Wrist_Pitch_L", "J13_Wrist_Yaw2_L"};
+
+// Robot ready arm pose [deg]. Leader arm joint i drives robot arm joint i one to one, without an offset (also on the
+// YPR wrist), so the leader arm alignment target is this same pose.
+const Eigen::Vector<double, 7> kReadyRightArmDeg{0, -5, 0, -20, 0, 20, 0};
+const Eigen::Vector<double, 7> kReadyLeftArmDeg{0, 5, 0, -20, 0, 20, 0};
+
+Eigen::Matrix<double, 14, 1> LeaderArmReadyPose() {
+  Eigen::Matrix<double, 14, 1> q;
+  q << kReadyRightArmDeg, kReadyLeftArmDeg;
+  return q * D2R;
+}
+
+struct LeaderArmJointLimits {
+  Eigen::Matrix<double, 14, 1> lower;
+  Eigen::Matrix<double, 14, 1> upper;
+};
+
+// Joint limits [rad] of the 14 leader arm motors from the leader arm URDF, the per-model source of truth: the YPR wrist
+// stops at J5_Wrist_Pitch_R / J12_Wrist_Pitch_L +-50 deg and J6_Wrist_Yaw2_R / J13_Wrist_Yaw2_L +-85 deg.
+std::optional<LeaderArmJointLimits> LoadLeaderArmJointLimits(const std::string& model_path) {
+  try {
+    auto robot = std::make_shared<rb::dyn::Robot<14>>(rb::dyn::LoadRobotFromURDF(model_path, "Base"));
+    auto state = robot->MakeState(kLeaderArmLinkNames, kLeaderArmJointNames);
+    return LeaderArmJointLimits{robot->GetLimitQLower(state), robot->GetLimitQUpper(state)};
+  } catch (const std::exception& e) {
+    std::cerr << "Error: Failed to read the leader arm joint limits from " << model_path << ": " << e.what()
+              << std::endl;
+    return std::nullopt;
+  }
+}
+
+// One line per leader arm joint whose target is outside its URDF limits (NaN counts as outside).
+std::vector<std::string> LeaderArmLimitViolations(const Eigen::Matrix<double, 14, 1>& q_target,
+                                                  const LeaderArmJointLimits& limits) {
+  std::vector<std::string> violations;
+  for (int i = 0; i < 14; ++i) {
+    if (!(limits.lower(i) <= q_target(i) && q_target(i) <= limits.upper(i))) {
+      std::ostringstream line;
+      line << std::fixed << std::setprecision(1) << kLeaderArmJointNames[i] << " " << q_target(i) * R2D
+           << " deg (limit " << limits.lower(i) * R2D << " .. " << limits.upper(i) * R2D << " deg)";
+      violations.push_back(line.str());
+    }
+  }
+  return violations;
+}
+
+// One window of the leader arm joint-limit barrier [rad]: outside [lower, upper] a spring of `gain` (motor current [A]
+// per rad) pushes the joint back. An infinite bound has no spring.
+struct LeaderArmSoftLimit {
+  int joint;
+  double lower;
+  double upper;
+  double gain;
+};
+
+constexpr double kNoBound = std::numeric_limits<double>::infinity();
+
+// Windows tuned on the original wrist.
+const std::vector<LeaderArmSoftLimit> kLeaderArmSoftLimitTable = {
+    {1, -kNoBound, -10. * D2R, 4.},      {8, 10. * D2R, kNoBound, 4.},
+    {2, 0., 90. * D2R, 0.5},             {9, -90. * D2R, 0., 0.5},
+    {5, 0. * D2R, 90. * D2R, 1.},        {12, 0. * D2R, 90. * D2R, 1.},
+    {4, -90. * D2R, 90. * D2R, 0.5},     {11, -90. * D2R, 90. * D2R, 0.5},
+    {3, -135. * D2R, -20. * D2R, 6.},    {10, -135. * D2R, -20. * D2R, 6.},
+};
+
+// Distance from a finite barrier bound to the URDF limit, so the spring acts before the joint reaches its stop.
+constexpr double kLeaderArmStopMargin = 5. * D2R;
+
+// Barrier windows for the selected leader arm: the tuned windows with every finite bound kept at least
+// kLeaderArmStopMargin inside the URDF limits. All leader_arm windows already are, so they stay as tuned. The YPR wrist
+// pitch window becomes 0..45 deg: the tuned 0..90 deg left its +50 deg stop without a spring.
+std::optional<std::vector<LeaderArmSoftLimit>> LeaderArmSoftLimits(const LeaderArmJointLimits& limits) {
+  auto windows = kLeaderArmSoftLimitTable;
+  for (auto& w : windows) {
+    if (std::isfinite(w.lower)) {
+      w.lower = std::max(w.lower, limits.lower(w.joint) + kLeaderArmStopMargin);
+    }
+    if (std::isfinite(w.upper)) {
+      w.upper = std::min(w.upper, limits.upper(w.joint) - kLeaderArmStopMargin);
+    }
+    if (!(w.lower < w.upper)) {
+      std::cerr << "Error: No joint-limit barrier window fits inside the URDF limits of "
+                << kLeaderArmJointNames[w.joint] << std::endl;
+      return std::nullopt;
+    }
+  }
+  return windows;
+}
 
 void SendVibration(dynamixel::PortHandler* portHandler, dynamixel::PacketHandler* packetHandler, int id, int level) {
 
@@ -432,87 +533,22 @@ Eigen::Matrix<double, 14, 1> ComputeGravityTorque(std::shared_ptr<rb::dyn::Robot
   return state->GetTau();  // / unit [Nm]
 }
 
-Eigen::Matrix<double, 14, 1> calc_torque_for_limit_avoid(Eigen::Matrix<double, 14, 1> q_joint) {
+Eigen::Matrix<double, 14, 1> calc_torque_for_limit_avoid(const Eigen::Matrix<double, 14, 1>& q_joint,
+                                                         const std::vector<LeaderArmSoftLimit>& soft_limits) {
 
   Eigen::Matrix<double, 14, 1> torque_add;
   torque_add.setZero();
 
-  int arm_dof = 7;
+  const int arm_dof = 7;
 
-  int n_joint = 1;
-  if (q_joint(n_joint) > -10. * D2R) {
-    torque_add(n_joint) += (-10. * D2R - q_joint(n_joint)) * 4.;
-  }
-
-  n_joint = arm_dof + 1;
-  if (q_joint(n_joint) < 10. * D2R) {
-    torque_add(n_joint) += (10. * D2R - q_joint(n_joint)) * 4.;
-  }
-
-  n_joint = 2;
-  if (q_joint(n_joint) > 90 * D2R) {
-    torque_add(n_joint) += (90. * D2R - q_joint(n_joint)) * 0.5;
-  }
-  if (q_joint(n_joint) < 0) {
-    torque_add(n_joint) += (0. - q_joint(n_joint)) * 0.5;
-  }
-
-  n_joint = arm_dof + 2;
-  if (q_joint(n_joint) < -90 * D2R) {
-    torque_add(n_joint) += (-90. * D2R - q_joint(n_joint)) * 0.5;
-  }
-  if (q_joint(n_joint) > 0) {
-    torque_add(n_joint) += (0. - q_joint(n_joint)) * 0.5;
-  }
-
-  n_joint = 5;
-  if (q_joint(n_joint) > 90 * D2R) {
-    torque_add(n_joint) += (90. * D2R - q_joint(n_joint)) * 1.;
-  }
-  if (q_joint(n_joint) < 0. * D2R) {
-    torque_add(n_joint) += (0. * D2R - q_joint(n_joint)) * 1.;
-  }
-
-  n_joint = arm_dof + 5;
-  if (q_joint(n_joint) > 90 * D2R) {
-    torque_add(n_joint) += (90. * D2R - q_joint(n_joint)) * 1.;
-  }
-  if (q_joint(n_joint) < 0. * D2R) {
-    torque_add(n_joint) += (0. * D2R - q_joint(n_joint)) * 1.;
-  }
-
-  n_joint = 4;
-  if (q_joint(n_joint) > 90 * D2R) {
-    torque_add(n_joint) += (90. * D2R - q_joint(n_joint)) * 0.5;
-  }
-  if (q_joint(n_joint) < -90 * D2R) {
-    torque_add(n_joint) += (-90. * D2R - q_joint(n_joint)) * 0.5;
-  }
-
-  n_joint = arm_dof + 4;
-  if (q_joint(n_joint) > 90 * D2R) {
-    torque_add(n_joint) += (90. * D2R - q_joint(n_joint)) * 0.5;
-  }
-  if (q_joint(n_joint) < -90 * D2R) {
-    torque_add(n_joint) += (-90. * D2R - q_joint(n_joint)) * 0.5;
-  }
-
-  n_joint = 3;
-  if (q_joint(n_joint) < -135. * D2R) {
-    torque_add(n_joint) += (-135. * D2R - q_joint(n_joint)) * 6.;
-  }
-
-  if (q_joint(n_joint) > -20. * D2R) {
-    torque_add(n_joint) += (-20. * D2R - q_joint(n_joint)) * 6.;
-  }
-
-  n_joint = arm_dof + 3;
-  if (q_joint(n_joint) < -135. * D2R) {
-    torque_add(n_joint) += (-135. * D2R - q_joint(n_joint)) * 6.;
-  }
-
-  if (q_joint(n_joint) > -20. * D2R) {
-    torque_add(n_joint) += (-20. * D2R - q_joint(n_joint)) * 6.;
+  for (const auto& w : soft_limits) {
+    const double q = q_joint(w.joint);
+    if (q > w.upper) {
+      torque_add(w.joint) += (w.upper - q) * w.gain;
+    }
+    if (q < w.lower) {
+      torque_add(w.joint) += (w.lower - q) * w.gain;
+    }
   }
 
   Eigen::Matrix<double, 14, 1> torque_add_limit;
@@ -531,16 +567,13 @@ Eigen::Matrix<double, 14, 1> calc_torque_for_limit_avoid(Eigen::Matrix<double, 1
   return torque_add;
 }
 
+// ready_pose and soft_limits were checked against the URDF at model_path before this thread starts.
 void control_loop_for_leader_arm(dynamixel::PortHandler* portHandler, dynamixel::PacketHandler* packetHandler,
-                                 std::vector<int> activeIDs, std::string model_path) {
+                                 std::vector<int> activeIDs, std::string model_path,
+                                 Eigen::Matrix<double, 14, 1> ready_pose, std::vector<LeaderArmSoftLimit> soft_limits) {
 
   auto robot = std::make_shared<rb::dyn::Robot<14>>(LoadRobotFromURDF(model_path, "Base"));
-  auto state = robot->MakeState<std::vector<std::string>, std::vector<std::string>>(
-      {"Base", "Link_0R", "Link_1R", "Link_2R", "Link_3R", "Link_4R", "Link_5R", "Link_6R", "Link_0L", "Link_1L",
-       "Link_2L", "Link_3L", "Link_4L", "Link_5L", "Link_6L"},
-      {"J0_Shoulder_Pitch_R", "J1_Shoulder_Roll_R", "J2_Shoulder_Yaw_R", "J3_Elbow_R", "J4_Wrist_Yaw1_R",
-       "J5_Wrist_Pitch_R", "J6_Wrist_Yaw2_R", "J7_Shoulder_Pitch_L", "J8_Shoulder_Roll_L", "J9_Shoulder_Yaw_L",
-       "J10_Elbow_L", "J11_Wrist_Yaw1_L", "J12_Wrist_Pitch_L", "J13_Wrist_Yaw2_L"});
+  auto state = robot->MakeState(kLeaderArmLinkNames, kLeaderArmJointNames);
 
   state->SetGravity({0, 0, 0, 0, 0, -9.81});
 
@@ -558,9 +591,6 @@ void control_loop_for_leader_arm(dynamixel::PortHandler* portHandler, dynamixel:
   button_info.setZero();
   trigger_info.setZero();
 
-  Eigen::Matrix<double, 14, 1> ready_pose;
-  ready_pose << 0.0, -5.0, 0.0, -20.0, 0.0, 20.0, 0.0, 0.0, 5.0, 0.0, -20.0, 0.0, 20.0, 0.0;
-  ready_pose *= D2R;
   constexpr double kStartupAlignTimeout = 15.0;
   constexpr double kStartupAlignTolerance = 5.0 * D2R;
   constexpr double kStartupAlignCommandStep = 0.1 * D2R;
@@ -598,7 +628,7 @@ void control_loop_for_leader_arm(dynamixel::PortHandler* portHandler, dynamixel:
 
     tau_joint = ComputeGravityTorque(robot, state, q_joint) * m_sf;
 
-    Eigen::Matrix<double, 14, 1> add_torque = calc_torque_for_limit_avoid(q_joint);
+    Eigen::Matrix<double, 14, 1> add_torque = calc_torque_for_limit_avoid(q_joint, soft_limits);
 
     tau_joint = tau_joint + add_torque;
     tau_joint = tau_joint.cwiseMin(ma_torque_limit).cwiseMax(-ma_torque_limit);
@@ -954,6 +984,27 @@ int RunTeleoperation(const std::string& address, const std::string& power, const
     return 1;
   }
 
+  // The leader arm thread drives the leader arm to the ready pose as soon as it starts, so a target the selected leader
+  // arm cannot reach must stop the run here, before power-on and before anything moves.
+  const auto leader_arm_limits = LoadLeaderArmJointLimits(*leader_arm_model_path);
+  if (!leader_arm_limits) {
+    return 1;
+  }
+  const Eigen::Matrix<double, 14, 1> leader_arm_ready_pose = LeaderArmReadyPose();
+  const auto ready_pose_violations = LeaderArmLimitViolations(leader_arm_ready_pose, *leader_arm_limits);
+  if (!ready_pose_violations.empty()) {
+    std::cerr << "Error: The leader arm ready pose is outside the leader arm joint limits (" << *leader_arm_model_path
+              << "). Nothing was powered or moved." << std::endl;
+    for (const auto& v : ready_pose_violations) {
+      std::cerr << "  " << v << std::endl;
+    }
+    return 1;
+  }
+  const auto leader_arm_soft_limits = LeaderArmSoftLimits(*leader_arm_limits);
+  if (!leader_arm_soft_limits) {
+    return 1;
+  }
+
   std::cout << "Starting state update..." << std::endl;
 
   robot->StartStateUpdate(
@@ -1094,7 +1145,7 @@ int RunTeleoperation(const std::string& address, const std::string& power, const
   }
 
   std::thread leader_arm_handler(control_loop_for_leader_arm, portHandler, packetHandler, activeIDs,
-                                 *leader_arm_model_path);
+                                 *leader_arm_model_path, leader_arm_ready_pose, *leader_arm_soft_limits);
 
   auto shutdown_after_leader_started = [&](const std::string& reason) -> int {
     std::cerr << reason << std::endl;
@@ -1159,8 +1210,8 @@ int RunTeleoperation(const std::string& address, const std::string& power, const
 
   if (1) {
     const Eigen::Vector<double, 6> q_torso = Eigen::Vector<double, 6>{0, 45, -90, 45, 0, 0} * D2R;
-    const Eigen::Vector<double, 7> q_right = Eigen::Vector<double, 7>{0, -5, 0, -20, 0, 20, 0} * D2R;
-    const Eigen::Vector<double, 7> q_left = Eigen::Vector<double, 7>{0, 5, 0, -20, 0, 20, 0} * D2R;
+    const Eigen::Vector<double, 7> q_right = kReadyRightArmDeg * D2R;
+    const Eigen::Vector<double, 7> q_left = kReadyLeftArmDeg * D2R;
 
     BodyComponentBasedCommandBuilder ready_body_builder;
     ready_body_builder.SetTorsoCommand(JointPositionCommandBuilder()

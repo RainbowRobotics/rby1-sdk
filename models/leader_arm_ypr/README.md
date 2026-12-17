@@ -87,7 +87,11 @@ Tools that support `<mimic>` compute the passive joints themselves and ignore `i
 The visuals reference `meshes/MA_*.stl` (scale 0.001). The meshes are not part of this repository; without them, only
 the visuals are missing. `MA_Base.stl` is missing from the current mesh set.
 
-## Known issues
+## Assumptions and known issues
 
-- `J4_Wrist_Yaw1_R` / `J11_Wrist_Yaw1_L` allow ±155°, but the parts touch at about ±153° in CAD.
-- The elbow offset is 31 mm here and 32 mm in the meshes; which one is right is not confirmed yet.
+- The wrist motors turn in the same direction as on the original leader arm, and their zero is assumed to be the URDF
+  zero (not measured on hardware).
+- Dimensions, masses and limits are the CAD values as exported:
+  - The elbow offset is 31 mm here and 32 mm in the meshes.
+  - `J4_Wrist_Yaw1_R` / `J11_Wrist_Yaw1_L` allow ±155°, but the parts touch at about ±153° in CAD.
+  - The side bar mass (18 g each) is the CAD value.

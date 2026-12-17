@@ -15,15 +15,14 @@
 #
 # Usage example:
 #     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --mode impedance
-#     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm
+#     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm_ypr
 #
 # --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF (M v1.3 / v1.4 ship
 # with the YPR-wrist leader arm).
 #
-# Not supported yet: the YPR-wrist leader arm (leader_arm_ypr, the auto choice on M v1.3 / v1.4). READY_POSE puts
-# right_arm_5 / left_arm_5 at 70 deg, beyond its J5_Wrist_Pitch_R / J12_Wrist_Pitch_L stop (+-50 deg), so this example
-# refuses leader_arm_ypr and exits before anything is powered or moved. A ready pose for the YPR wrist is still open;
-# until then use the C++ example 35, whose ready pose fits both leader arms.
+# Ready pose: READY_POSE puts right_arm_5 / left_arm_5 at 70 deg, beyond the YPR wrist (+-50 deg) of both the M v1.3 /
+# v1.4 robot and the YPR leader arm. On such a robot, or with leader_arm_ypr, the example uses READY_POSE_WRIST_STRAIGHT
+# (the same pose with the wrist at 0 deg) and prints which pose it chose.
 #
 # Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 #
@@ -99,6 +98,23 @@ READY_POSE = {
         toros=np.deg2rad([0.0, 45.0, -90.0, 45.0, 0.0, 0.0]),
         right_arm=np.deg2rad([0.0, -5.0, 0.0, -120.0, 0.0, 70.0, 0.0]),
         left_arm=np.deg2rad([0.0, 5.0, 0.0, -120.0, 0.0, 70.0, 0.0]),
+    ),
+}
+
+# READY_POSE with the wrist straight (right_arm_5 / left_arm_5 at 0 deg instead of 70 deg), for the YPR wrist: the
+# M v1.3 / v1.4 robot (right_arm_5 / left_arm_5 -50..50 deg) and the YPR leader arm (J5_Wrist_Pitch_R /
+# J12_Wrist_Pitch_L -50..50 deg) cannot reach 70 deg. Zeroing the wrist is the same rule rby1-lerobot used to derive its
+# v1.3 ready pose from the v1.2 one; the other joints are unchanged so the rest of the posture stays as tested.
+READY_POSE_WRIST_STRAIGHT = {
+    "A": Pose(
+        toros=np.deg2rad([0.0, 45.0, -90.0, 45.0, 0.0, 0.0]),
+        right_arm=np.deg2rad([0.0, -5.0, 0.0, -120.0, 0.0, 0.0, 0.0]),
+        left_arm=np.deg2rad([0.0, 5.0, 0.0, -120.0, 0.0, 0.0, 0.0]),
+    ),
+    "M": Pose(
+        toros=np.deg2rad([0.0, 45.0, -90.0, 45.0, 0.0, 0.0]),
+        right_arm=np.deg2rad([0.0, -5.0, 0.0, -120.0, 0.0, 0.0, 0.0]),
+        left_arm=np.deg2rad([0.0, 5.0, 0.0, -120.0, 0.0, 0.0, 0.0]),
     ),
 }
 
@@ -1015,10 +1031,51 @@ def leader_arm_ready_target(pose: Pose):
 
     Leader arm joint i drives robot arm joint i one to one, without an offset (also on the YPR wrist), so the target
     is the robot ready arm pose itself. Whether the selected leader arm can reach it is checked against its URDF before
-    anything moves: READY_POSE puts right_arm_5 / left_arm_5 at 70 deg, which the original wrist reaches and the YPR
-    wrist (J5_Wrist_Pitch_R / J12_Wrist_Pitch_L +-50 deg) does not.
+    anything moves (see select_ready_pose for why the YPR wrist gets the wrist-straight pose).
     """
     return np.concatenate([pose.right_arm, pose.left_arm])
+
+
+def read_robot_info(robot):
+    """robot.get_robot_info(), or None if the call fails (callers then fall back to the original wrist)."""
+    try:
+        return robot.get_robot_info()
+    except Exception as e:
+        logging.warning(f"Failed to read robot info ({e}).")
+        return None
+
+
+def robot_has_ypr_wrist(robot_info):
+    """True if the robot has the YPR wrist (right_arm_5 / left_arm_5 -50..50 deg), i.e. it is an M v1.3 / v1.4.
+
+    Every M v1.3 / v1.4 ships with the YPR leader arm and has the YPR robot wrist, so the SDK's model/version ->
+    leader arm mapping also answers this; reusing it keeps one place that knows which versions have that wrist.
+    Without robot info, or with an rby1-sdk that lacks the resolver, this cannot tell and returns False.
+    """
+    resolve_leader_arm_model = getattr(rby.upc, "resolve_leader_arm_model", None)
+    if robot_info is None or resolve_leader_arm_model is None:
+        return False
+    selection = resolve_leader_arm_model(robot_info.robot_model_name, robot_info.robot_model_version)
+    return selection.model == "leader_arm_ypr"
+
+
+def select_ready_pose(robot_model_name, robot_info, leader_arm_model):
+    """(pose, description) of the ready pose used for both the robot and the leader arm alignment target.
+
+    READY_POSE puts right_arm_5 / left_arm_5 at 70 deg. That is outside the YPR wrist of the M v1.3 / v1.4 robot and
+    outside the YPR leader arm (J5_Wrist_Pitch_R / J12_Wrist_Pitch_L -50..50 deg), and the same pose drives both, so
+    either one having the YPR wrist selects READY_POSE_WRIST_STRAIGHT. Everything else keeps READY_POSE unchanged.
+    """
+    reasons = []
+    if robot_has_ypr_wrist(robot_info):
+        reasons.append(f"robot {robot_info.robot_model_name} {robot_info.robot_model_version} has the YPR wrist")
+    if leader_arm_model == "leader_arm_ypr":
+        reasons.append("leader arm leader_arm_ypr has the YPR wrist")
+    if reasons:
+        return (READY_POSE_WRIST_STRAIGHT[robot_model_name],
+                "READY_POSE_WRIST_STRAIGHT (right_arm_5 / left_arm_5 0 deg): " + "; ".join(reasons))
+    robot_wrist = "original wrist assumed (no robot info)" if robot_info is None else "original wrist"
+    return READY_POSE[robot_model_name], f"READY_POSE (right_arm_5 / left_arm_5 70 deg): {robot_wrist}"
 
 
 def leader_arm_barrier_limits(leader_arm_model, q_lower, q_upper):
@@ -1036,8 +1093,11 @@ def leader_arm_barrier_limits(leader_arm_model, q_lower, q_upper):
     return lower, upper
 
 
-def resolve_leader_arm_model_path(robot, requested):
-    """Pick the leader arm URDF and check that it exists, before any power-on or motion (exits on failure)."""
+def resolve_leader_arm_model_path(robot_info, requested):
+    """Pick the leader arm URDF and check that it exists, before any power-on or motion (exits on failure).
+
+    robot_info (from read_robot_info, may be None) is used only by 'auto'.
+    """
     select_leader_arm_model = getattr(rby.upc, "select_leader_arm_model", None)
     if select_leader_arm_model is None:
         # An rby1-sdk without the resolver cannot map the robot to a leader arm model, so auto keeps leader_arm. It
@@ -1053,13 +1113,7 @@ def resolve_leader_arm_model_path(robot, requested):
             reason = "explicit"
         fallback = False
     else:
-        robot_info = None
-        if requested == "auto":
-            try:
-                robot_info = robot.get_robot_info()
-            except Exception as e:
-                logging.warning(f"Failed to read robot info ({e}).")
-        selection = select_leader_arm_model(requested, robot_info)
+        selection = select_leader_arm_model(requested, robot_info if requested == "auto" else None)
         model, reason, fallback = selection.model, selection.reason, selection.fallback
 
     print(f"Leader arm model: {model} ({reason})")
@@ -1090,8 +1144,10 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
         logging.error(f"Failed to connect robot {address}: {e}")
         sys.exit(1)
 
+    # Read once: 'auto' picks the leader arm from it and the ready pose depends on the robot's wrist.
+    robot_info = read_robot_info(robot)
     # Before the fault reset, power-on and the move to the ready pose: the URDF is loaded only in step 2.
-    leader_arm_model_path = resolve_leader_arm_model_path(robot, leader_arm_model)
+    leader_arm_model_path = resolve_leader_arm_model_path(robot_info, leader_arm_model)
 
     supported_model = ["A", "M"]
     supported_control_mode = ["position", "impedance"]
@@ -1129,13 +1185,15 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
     except Exception as e:
         logging.error(f"Failed to read the leader arm joint limits from {leader_arm_model_path}: {e}")
         sys.exit(1)
-    leader_ready_q = leader_arm_ready_target(READY_POSE[model.model_name])
+    ready_pose, ready_pose_description = select_ready_pose(model.model_name, robot_info, leader_arm_model_name)
+    print(f"Ready pose: {ready_pose_description}")
+    leader_ready_q = leader_arm_ready_target(ready_pose)
     violations = leader_arm_limit_violations(leader_ready_q, leader_q_lower, leader_q_upper)
     if violations:
         logging.error(f"The leader arm ready target is outside the {leader_arm_model_name} joint limits: "
                       + "; ".join(violations)
-                      + ". Nothing was powered or moved. Change READY_POSE so that every arm joint lies inside "
-                      "the leader arm limits.")
+                      + ". Nothing was powered or moved. Change READY_POSE / READY_POSE_WRIST_STRAIGHT so that "
+                      "every arm joint lies inside the leader arm limits.")
         sys.exit(1)
 
     # Smart 12V Power, Servo & Control Manager State Validation
@@ -1218,7 +1276,7 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
 
     # ===== 3. MOVE ROBOT TO READY POSE =====
     print("\n[Step 3/5] Moving Robot to Ready Pose...")
-    move_j(robot, READY_POSE[model.model_name], 5)
+    move_j(robot, ready_pose, 5)
     print("[Step 3/5] Robot ready pose reached.")
 
     def robot_state_callback(state: rby.RobotState_A):
@@ -1271,7 +1329,7 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
     stream = robot.create_command_stream(priority=1)
     stream.send_command(
         joint_position_command_builder(
-            READY_POSE[model.model_name],
+            ready_pose,
             minimum_time=5,
             control_hold_time=1e6,
             position_mode=position_mode,

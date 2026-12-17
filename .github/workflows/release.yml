@@ -149,6 +149,30 @@ jobs:
           mv wheelhouse/repaired/*.whl wheelhouse/
           rmdir wheelhouse/repaired
 
+      # Every OS, on the files that are uploaded: rby1_sdk.upc.leader_arm_model_path needs these URDFs in the wheel.
+      - name: Check the leader arm models in the wheels
+        run: |
+          python - <<'EOF'
+          import pathlib
+          import sys
+          import zipfile
+
+          required = {"rby1_sdk/models/leader_arm/model.urdf", "rby1_sdk/models/leader_arm_ypr/model.urdf"}
+          wheels = sorted(pathlib.Path("wheelhouse").glob("*.whl"))
+          if not wheels:
+              sys.exit("No wheels in wheelhouse/")
+          failed = False
+          for wheel in wheels:
+              with zipfile.ZipFile(wheel) as archive:
+                  missing = sorted(required - set(archive.namelist()))
+              if missing:
+                  print(f"{wheel.name}: missing {missing}")
+                  failed = True
+              else:
+                  print(f"{wheel.name}: leader arm models OK")
+          sys.exit(1 if failed else 0)
+          EOF
+
       - uses: actions/upload-artifact@v4
         with:
           name: cibw-wheels-${{ matrix.os }}-${{ strategy.job-index }}

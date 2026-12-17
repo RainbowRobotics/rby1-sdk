@@ -32,6 +32,35 @@ jobs:
         env:
           CC: ${{ (matrix.os == 'ubuntu-22.04-arm' || matrix.os == 'ubuntu-24.04-arm') && '/usr/bin/aarch64-linux-gnu-gcc' || '' }}
 
+      # Run outside the checkout: inside it, the repo-root rby1_sdk/ (written by build.py) and models/ would be found
+      # instead of the installed package and hide a wheel without the leader arm URDFs.
+      - name: Check the installed leader arm models
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          python - <<'EOF'
+          import os
+          import pathlib
+
+          import rby1_sdk
+          from rby1_sdk import upc
+
+          assert upc.resolve_leader_arm_model("m", "v1.3").model == "leader_arm_ypr"
+          package = pathlib.Path(rby1_sdk.__file__).resolve().parent
+          checkout = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          assert not package.is_relative_to(checkout), f"rby1_sdk imported from the checkout: {package}"
+          # The default call (auto without robot info) must fall back to the original leader arm, not raise.
+          expected = {model: model for model in upc.LeaderArmModelNames}
+          expected[upc.LeaderArmModelAuto] = upc.LeaderArmModelName
+          for model, folder in expected.items():
+              path = upc.leader_arm_model_path(model).resolve()
+              assert path.is_file(), path
+              assert path.is_relative_to(package), f"{model}: {path} is not in the installed package {package}"
+              assert path.parent.name == folder, f"{model}: {path} is not the {folder} model"
+              print(model, path)
+          assert upc.leader_arm_model_path() == upc.leader_arm_model_path(upc.LeaderArmModelName)
+          EOF
+
   build-cpp:
     name: Build C++ SDK (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

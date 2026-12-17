@@ -241,12 +241,22 @@ const std::vector<LeaderArmSoftLimit> kLeaderArmSoftLimitTable = {
 // Distance from a finite barrier bound to the URDF limit, so the spring acts before the joint reaches its stop.
 constexpr double kLeaderArmStopMargin = 5. * D2R;
 
+// J5_Wrist_Pitch_R / J12_Wrist_Pitch_L: the joints whose window is replaced on the YPR wrist.
+bool IsLeaderArmWristPitch(int joint) { return joint == 5 || joint == 12; }
+
 // Barrier windows for the selected leader arm: the tuned windows with every finite bound kept at least
-// kLeaderArmStopMargin inside the URDF limits. All leader_arm windows already are, so they stay as tuned. The YPR wrist
-// pitch window becomes 0..45 deg: the tuned 0..90 deg left its +50 deg stop without a spring.
-std::optional<std::vector<LeaderArmSoftLimit>> LeaderArmSoftLimits(const LeaderArmJointLimits& limits) {
+// kLeaderArmStopMargin inside the URDF limits. All leader_arm windows already are, so they stay as tuned.
+// On leader_arm_ypr the wrist pitch window is symmetric, URDF range minus the margin on both sides (-45..45 deg): the
+// YPR leader arm wrist and the M v1.3 robot wrist (right_arm_5 / left_arm_5) are both symmetric +-50 deg, and the 0 deg
+// lower bound of the original tuning has no recorded reason, so it is not carried over to a different mechanism.
+std::optional<std::vector<LeaderArmSoftLimit>> LeaderArmSoftLimits(const std::string& leader_arm_model,
+                                                                   const LeaderArmJointLimits& limits) {
   auto windows = kLeaderArmSoftLimitTable;
   for (auto& w : windows) {
+    if (leader_arm_model == upc::kLeaderArmYprModelName && IsLeaderArmWristPitch(w.joint)) {
+      w.lower = limits.lower(w.joint) + kLeaderArmStopMargin;
+      w.upper = limits.upper(w.joint) - kLeaderArmStopMargin;
+    }
     if (std::isfinite(w.lower)) {
       w.lower = std::max(w.lower, limits.lower(w.joint) + kLeaderArmStopMargin);
     }
@@ -1000,7 +1010,9 @@ int RunTeleoperation(const std::string& address, const std::string& power, const
     }
     return 1;
   }
-  const auto leader_arm_soft_limits = LeaderArmSoftLimits(*leader_arm_limits);
+  const std::string leader_arm_model_name =
+      std::filesystem::path(*leader_arm_model_path).parent_path().filename().string();
+  const auto leader_arm_soft_limits = LeaderArmSoftLimits(leader_arm_model_name, *leader_arm_limits);
   if (!leader_arm_soft_limits) {
     return 1;
   }

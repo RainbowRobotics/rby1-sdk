@@ -1,8 +1,20 @@
 from __future__ import annotations
+import importlib
 import sys
+from typing import TYPE_CHECKING
 
 from ._bindings import *
 from ._bindings import __version__
+
+if TYPE_CHECKING:
+    # Type checkers follow this import to upc.py, which star-imports the generated _bindings/upc.pyi stub, so
+    # rby1_sdk.upc.* keeps its stub types instead of the plain ModuleType that importlib.import_module returns.
+    from . import upc
+else:
+    # Rebinds rby1_sdk.upc from the extension submodule (set by the star import above) to the upc.py wrapper, which
+    # re-exports it and adds Python helpers (leader_arm_model_path). `from . import upc` would return the extension
+    # submodule unchanged at run time, because the package attribute already exists.
+    upc = importlib.import_module(".upc", __name__)
 
 # from ._robot_command import *
 

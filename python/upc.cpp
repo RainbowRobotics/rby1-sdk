@@ -7,6 +7,7 @@
 #include "print_helper.h"
 #include "rby1-sdk/upc/device.h"
 #include "rby1-sdk/upc/leader_arm.h"
+#include "rby1-sdk/upc/leader_arm_model.h"
 
 namespace py = pybind11;
 using namespace rb;
@@ -50,6 +51,118 @@ Args:
 
 Returns:
     bool: True if device initialized successfully, False otherwise.
+)doc");
+}
+
+void bind_leader_arm_model(py::module_& m) {
+  m.attr("LeaderArmModelName") = kLeaderArmModelName;
+  m.attr("LeaderArmYprModelName") = kLeaderArmYprModelName;
+  m.attr("LeaderArmModelAuto") = kLeaderArmModelAuto;
+  m.attr("LeaderArmModelNames") = GetLeaderArmModelNames();
+
+  py::class_<LeaderArmModelSelection>(m, "LeaderArmModelSelection", R"doc(
+Leader arm model chosen for a robot.
+
+Attributes
+----------
+model : str
+    Folder name under ``models/`` (``'leader_arm'`` or ``'leader_arm_ypr'``); the URDF is
+    ``models/<model>/model.urdf``. See ``leader_arm_model_path``.
+reason : str
+    Why the model was chosen, e.g. ``'explicit'``, ``'auto: M v1.3'``, ``'auto: no robot info'``.
+    The SDK does not print it; log it yourself.
+fallback : bool
+    True when ``'auto'`` could not decide from the robot and fell back to ``'leader_arm'``.
+)doc")
+      .def_readonly("model", &LeaderArmModelSelection::model)
+      .def_readonly("reason", &LeaderArmModelSelection::reason)
+      .def_readonly("fallback", &LeaderArmModelSelection::fallback)
+      .def("__repr__", [](const LeaderArmModelSelection& self) {
+        return "LeaderArmModelSelection(model=" + py::repr(py::str(self.model)).cast<std::string>() +
+               ", reason=" + py::repr(py::str(self.reason)).cast<std::string>() +
+               ", fallback=" + (self.fallback ? "True" : "False") + ")";
+      });
+
+  m.def(
+      "resolve_leader_arm_model",
+      [](const std::string& robot_model_name, const std::string& robot_model_version) {
+        return ResolveLeaderArmModel(robot_model_name, robot_model_version);
+      },
+      "robot_model_name"_a, "robot_model_version"_a, R"doc(
+Map a robot model name and version to the leader arm model it ships with.
+
+M v1.3 and M v1.4 ship with the YPR-wrist leader arm (``'leader_arm_ypr'``); every other robot
+with the original one (``'leader_arm'``).
+
+Matching ignores case and surrounding whitespace. The version must look like ``v1.3``, ``1.3``,
+``v1.3.0`` or ``v1.3-rc`` and is compared as integers. ``fallback`` is True (model
+``'leader_arm'``) for an unknown model name, an empty or malformed version, and M v1.0, which a
+core built without a model version also reports.
+
+Parameters
+----------
+robot_model_name : str
+    ``RobotInfo.robot_model_name`` (``'A'``, ``'M'`` or ``'UB'``).
+robot_model_version : str
+    ``RobotInfo.robot_model_version`` (e.g. ``'v1.3'``).
+
+Returns
+-------
+LeaderArmModelSelection
+
+Examples
+--------
+>>> rby.upc.resolve_leader_arm_model("M", "v1.3").model
+'leader_arm_ypr'
+)doc");
+  m.def(
+      "resolve_leader_arm_model",
+      [](const RobotInfo& robot_info) { return ResolveLeaderArmModel(robot_info); }, "robot_info"_a, R"doc(
+Same as ``resolve_leader_arm_model(robot_info.robot_model_name, robot_info.robot_model_version)``.
+
+Parameters
+----------
+robot_info : RobotInfo
+    From ``robot.get_robot_info()``.
+
+Returns
+-------
+LeaderArmModelSelection
+)doc");
+
+  m.def(
+      "select_leader_arm_model",
+      [](const std::string& requested, const RobotInfo* robot_info) {
+        return SelectLeaderArmModel(requested, robot_info);
+      },
+      "requested"_a = kLeaderArmModelAuto, "robot_info"_a = py::none(), R"doc(
+Select the leader arm model: explicit model > ``'auto'`` with robot info > ``'leader_arm'``.
+
+An explicit ``'leader_arm'`` or ``'leader_arm_ypr'`` is returned as is (reason ``'explicit'``) on
+any robot, without robot info. ``'auto'`` resolves ``robot_info`` with
+``resolve_leader_arm_model``; without robot info it falls back to ``'leader_arm'``.
+
+Parameters
+----------
+requested : str, optional
+    ``'auto'`` (default), ``'leader_arm'`` or ``'leader_arm_ypr'``.
+robot_info : RobotInfo, optional
+    From ``robot.get_robot_info()``. Needed only for ``'auto'``.
+
+Returns
+-------
+LeaderArmModelSelection
+
+Raises
+------
+ValueError
+    If ``requested`` is not one of the names above.
+
+Examples
+--------
+>>> selection = rby.upc.select_leader_arm_model("auto", robot.get_robot_info())
+>>> print(f"Leader arm model: {selection.model} ({selection.reason})")
+>>> leader_arm.set_model_path(str(rby.upc.leader_arm_model_path(selection.model)))
 )doc");
 }
 
@@ -259,10 +372,18 @@ control_period : float
       .def("set_model_path", &LeaderArm::SetModelPath, "model_path"_a, R"doc(
 Set the path to the URDF model file.
 
+The SDK ships the leader arm URDFs: ``leader_arm_model_path(model, robot_info)`` returns the file
+for ``'leader_arm'``, ``'leader_arm_ypr'`` or ``'auto'`` (chosen from the robot, see
+``select_leader_arm_model``).
+
 Parameters
 ----------
 model_path : str
     Path to the URDF model file.
+
+Examples
+--------
+>>> leader_arm.set_model_path(str(rby.upc.leader_arm_model_path("auto", robot.get_robot_info())))
 )doc")
       .def("set_torque_constant", &LeaderArm::SetTorqueConstant, "torque_constant"_a, R"doc(
 Set torque constant.
@@ -305,7 +426,8 @@ bool
 Examples
 --------
 >>> leader_arm = rby.upc.LeaderArm()
->>> leader_arm.set_model_path("model.urdf") # path/to/leader_arm_model.urdf
+>>> selection = rby.upc.select_leader_arm_model("auto", robot.get_robot_info())
+>>> leader_arm.set_model_path(str(rby.upc.leader_arm_model_path(selection.model)))
 >>> leader_arm.set_control_period(0.01)
 >>> active_ids = leader_arm.initialize(verbose=True)
 >>> if len(active_ids) != rby.upc.LeaderArm.DeviceCount:
@@ -393,6 +515,7 @@ Disable torque of motors
 
 void pybind11_upc(py::module_& m) {
   bind_device(m);
+  bind_leader_arm_model(m);
   bind_leader_arm(m);
   m.attr("MasterArm") = m.attr("LeaderArm");  // Deprecated alias
 }

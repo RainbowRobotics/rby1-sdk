@@ -211,6 +211,10 @@ joint dynamics, and link properties.
 
   pybind11_dynamixel_bus(m);
 
+  // Before upc: upc.resolve_leader_arm_model / select_leader_arm_model take a RobotInfo, and pybind11 writes a
+  // function's signature when it is defined, so an unregistered RobotInfo would show as the C++ type in docs and stubs.
+  pybind11_robot_info(m);
+
   auto upc_m = m.def_submodule("upc", R"doc(
 Module for controlling and communicating with devices.
 
@@ -222,7 +226,6 @@ Provides utilities for controlling leader arm and other devices.
   pybind11_control_manager_state(m);
   pybind11_model(m);
   pybind11_robot_command_builder(m);
-  pybind11_robot_info(m);
   pybind11_log(m);
   pybind11_robot_command_feedback(m);
   pybind11_robot(m);

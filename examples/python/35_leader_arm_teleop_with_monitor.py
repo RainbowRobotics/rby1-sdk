@@ -50,6 +50,15 @@ MODELS_DIR = os.path.join(SCRIPT_DIR, "../../models")
 LEADER_ARM_MODELS = ("leader_arm", "leader_arm_ypr")
 LEADER_ARM_MODEL_CHOICES = ("auto",) + LEADER_ARM_MODELS
 LEADER_ARM_DEVICE_NAME = rby.upc.resolve_leader_arm_device_name()
+# The 14 leader arm motors in bus ID order. The same names index the URDF joint limits and the gravity model.
+LEADER_ARM_LINK_NAMES = ("Base", "Link_0R", "Link_1R", "Link_2R", "Link_3R", "Link_4R", "Link_5R", "Link_6R",
+                         "Link_0L", "Link_1L", "Link_2L", "Link_3L", "Link_4L", "Link_5L", "Link_6L")
+LEADER_ARM_JOINT_NAMES = ("J0_Shoulder_Pitch_R", "J1_Shoulder_Roll_R", "J2_Shoulder_Yaw_R", "J3_Elbow_R",
+                          "J4_Wrist_Yaw1_R", "J5_Wrist_Pitch_R", "J6_Wrist_Yaw2_R", "J7_Shoulder_Pitch_L",
+                          "J8_Shoulder_Roll_L", "J9_Shoulder_Yaw_L", "J10_Elbow_L", "J11_Wrist_Yaw1_L",
+                          "J12_Wrist_Pitch_L", "J13_Wrist_Yaw2_L")
+# Wrist pitch and wrist yaw2 of both arms: the only motors whose range differs between the two leader arm models.
+LEADER_ARM_WRIST_IDX = [5, 6, 12, 13]
 
 GRIPPER_DIRECTION = False
 
@@ -317,6 +326,22 @@ class LeaderArm:
         if self.is_running:
             self._init_dynamics()
 
+    def joint_limits(self):
+        """(lower, upper) joint limits [rad] of the 14 motors, from the leader arm URDF in use."""
+        if getattr(self, "_joint_limits_path", None) != self.model_path:
+            self._joint_limits = load_leader_arm_joint_limits(self.model_path)
+            self._joint_limits_path = self.model_path
+        return self._joint_limits
+
+    def check_target_within_limits(self, q_target, caller):
+        """Logs every joint of q_target outside the URDF limits and returns False if there is one."""
+        violations = leader_arm_limit_violations(q_target, *self.joint_limits())
+        if violations:
+            logging.error(f"[{caller}] Target outside the leader arm joint limits ({self.model_path}), "
+                          f"not moving: " + "; ".join(violations))
+            return False
+        return True
+
     def SetTorqueConstant(self, torque_constant):
         self.torque_constant = np.array(torque_constant)
         if self.initialized:
@@ -329,13 +354,7 @@ class LeaderArm:
         try:
             config = rby.dynamics.load_robot_from_urdf(self.model_path, "Base")
             self.robot = rby.dynamics.Robot(config)
-            self.dyn_state = self.robot.make_state(
-                ["Base", "Link_0R", "Link_1R", "Link_2R", "Link_3R", "Link_4R", "Link_5R", "Link_6R", "Link_0L", "Link_1L",
-                 "Link_2L", "Link_3L", "Link_4L", "Link_5L", "Link_6L"],
-                ["J0_Shoulder_Pitch_R", "J1_Shoulder_Roll_R", "J2_Shoulder_Yaw_R", "J3_Elbow_R", "J4_Wrist_Yaw1_R",
-                 "J5_Wrist_Pitch_R", "J6_Wrist_Yaw2_R", "J7_Shoulder_Pitch_L", "J8_Shoulder_Roll_L", "J9_Shoulder_Yaw_L",
-                 "J10_Elbow_L", "J11_Wrist_Yaw1_L", "J12_Wrist_Pitch_L", "J13_Wrist_Yaw2_L"]
-            )
+            self.dyn_state = self.robot.make_state(list(LEADER_ARM_LINK_NAMES), list(LEADER_ARM_JOINT_NAMES))
             self.dyn_state.set_gravity([0, 0, 0, 0, 0, -9.81])
         except Exception as e:
             logging.error(f"Failed to initialize dynamics from URDF '{self.model_path}': {e}")
@@ -418,6 +437,8 @@ class LeaderArm:
     def set_target_position(self, q_target, goal_current=0.5):
         if len(q_target) != self.DOF:
             logging.error(f"Target position length mismatch: expected {self.DOF}, got {len(q_target)}")
+            return False
+        if not self.check_target_within_limits(q_target, "set_target_position"):
             return False
 
         def task():
@@ -903,6 +924,9 @@ def move_leader_arm_to_pose(
         )
         return False
 
+    if not leader_arm.check_target_within_limits(target_q, "move_leader_arm_to_pose"):
+        return False
+
     if duration <= 0:
         return True
 
@@ -954,6 +978,53 @@ def move_leader_arm_to_pose(
 
     print("[Leader Arm] Posture alignment complete.")
     return True
+
+
+# ============================================================
+# Leader Arm Joint Limits & Targets (per leader arm model)
+# ============================================================
+def load_leader_arm_joint_limits(model_path):
+    """(lower, upper) joint limits [rad] of the 14 leader arm motors, in bus ID order, read from the leader arm URDF.
+
+    The URDF is the per-model source of truth: the YPR wrist stops at J5_Wrist_Pitch_R / J12_Wrist_Pitch_L +-50 deg
+    and J6_Wrist_Yaw2_R / J13_Wrist_Yaw2_L +-85 deg, far inside the original wrist's range.
+    """
+    robot = rby.dynamics.Robot(rby.dynamics.load_robot_from_urdf(model_path, "Base"))
+    state = robot.make_state(list(LEADER_ARM_LINK_NAMES), list(LEADER_ARM_JOINT_NAMES))
+    return (np.asarray(robot.get_limit_q_lower(state), dtype=np.float64),
+            np.asarray(robot.get_limit_q_upper(state), dtype=np.float64))
+
+
+def leader_arm_limit_violations(q_target, q_lower, q_upper):
+    """One line per leader arm joint whose target is outside [q_lower, q_upper] (NaN counts as outside)."""
+    return [f"{name} {np.rad2deg(q):.1f} deg (limit {np.rad2deg(lo):.1f} .. {np.rad2deg(hi):.1f} deg)"
+            for name, q, lo, hi in zip(LEADER_ARM_JOINT_NAMES, q_target, q_lower, q_upper)
+            if not lo <= q <= hi]
+
+
+def leader_arm_ready_target(pose: Pose):
+    """Leader arm joint targets [rad] that put the leader arm in the robot's ready pose.
+
+    Leader arm joint i drives robot arm joint i one to one, without an offset (also on the YPR wrist), so the target
+    is the robot ready arm pose itself. Whether the selected leader arm can reach it is checked against its URDF before
+    anything moves: READY_POSE puts right_arm_5 / left_arm_5 at 70 deg, which the original wrist reaches and the YPR
+    wrist (J5_Wrist_Pitch_R / J12_Wrist_Pitch_L +-50 deg) does not.
+    """
+    return np.concatenate([pose.right_arm, pose.left_arm])
+
+
+def leader_arm_barrier_limits(leader_arm_model, q_lower, q_upper):
+    """Soft joint window (lower, upper) [rad] of the teleop joint-limit barrier for the given leader arm model.
+
+    The table was tuned on the original wrist. Its wrist entries (J5/J12 -90..90, J6/J13 -180..180 deg) lie outside the
+    YPR wrist's stops, so for leader_arm_ypr those four entries come from its URDF.
+    """
+    lower = np.deg2rad([-180, -60, -90, -150, -180, -90, -180, -180, 10, -90, -150, -180, -90, -180])
+    upper = np.deg2rad([180, -10, 90, 0, 180, 90, 180, 180, 60, 90, 0, 180, 90, 180])
+    if leader_arm_model == "leader_arm_ypr":
+        lower[LEADER_ARM_WRIST_IDX] = q_lower[LEADER_ARM_WRIST_IDX]
+        upper[LEADER_ARM_WRIST_IDX] = q_upper[LEADER_ARM_WRIST_IDX]
+    return lower, upper
 
 
 def resolve_leader_arm_model_path(robot, requested):
@@ -1040,6 +1111,23 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
         sys.exit(1)
 
     position_mode = (control_mode == "position")
+
+    # The leader arm is driven to this target in step 5 and held there until a button is pressed, so a target the
+    # selected leader arm cannot reach must stop the run here, before power-on and before the robot moves.
+    leader_arm_model_name = os.path.basename(os.path.dirname(leader_arm_model_path))
+    try:
+        leader_q_lower, leader_q_upper = load_leader_arm_joint_limits(leader_arm_model_path)
+    except Exception as e:
+        logging.error(f"Failed to read the leader arm joint limits from {leader_arm_model_path}: {e}")
+        sys.exit(1)
+    leader_ready_q = leader_arm_ready_target(READY_POSE[model.model_name])
+    violations = leader_arm_limit_violations(leader_ready_q, leader_q_lower, leader_q_upper)
+    if violations:
+        logging.error(f"The leader arm ready target is outside the {leader_arm_model_name} joint limits: "
+                      + "; ".join(violations)
+                      + ". Nothing was powered or moved. Change READY_POSE so that every arm joint lies inside "
+                      "the leader arm limits.")
+        sys.exit(1)
 
     # Smart 12V Power, Servo & Control Manager State Validation
     try:
@@ -1144,35 +1232,33 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
     print("[Step 4/5] Gripper initialized.")
 
     # ===== 5. LEADER ARM POSTURE ALIGNMENT TO READY POSE =====
-    target_leader_ready_q = np.concatenate([
-        READY_POSE[model.model_name].right_arm,
-        READY_POSE[model.model_name].left_arm,
-    ])
     if align_duration > 0:
         print("\n[Step 5/5] Aligning Leader Arm Posture to Match Robot Ready Pose...")
-        move_leader_arm_to_pose(
+        if not move_leader_arm_to_pose(
             leader_arm=leader_arm,
-            target_q=target_leader_ready_q,
+            target_q=leader_ready_q,
             duration=align_duration,
             goal_torque=0.5,
             control_period=Settings.leader_arm_loop_period,
-        )
+        ):
+            # Teleop would hold the leader arm at this target, so it must not start after a refused alignment.
+            logging.error("[Step 5/5] Leader Arm alignment failed.")
+            gripper.stop()
+            robot.stop_state_update()
+            leader_arm.close()
+            sys.exit(1)
         print("[Step 5/5] Leader Arm alignment complete.")
     else:
         print("\n[Step 5/5] Leader Arm posture alignment skipped (--align-duration 0).")
 
     # ===== TELEOP PARAMETERS =====
     ma_q_limit_barrier = 0.0
-    ma_min_q = np.deg2rad(
-        [-180, -60, -90, -150, -180, -90, -180, -180, 10, -90, -150, -180, -90, -180]
-    )
-    ma_max_q = np.deg2rad(
-        [180, -10, 90, 0, 180, 90, 180, 180, 60, 90, 0, 180, 90, 180]
-    )
+    ma_min_q, ma_max_q = leader_arm_barrier_limits(leader_arm_model_name, leader_q_lower, leader_q_upper)
     ma_torque_limit = np.array([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5] * 2)
     ma_viscous_gain = np.array([0.01, 0.01, 0.01, 0.01, 0.005, 0.005, 0.001] * 2)
-    right_q = READY_POSE[model.model_name].right_arm.copy()
-    left_q = READY_POSE[model.model_name].left_arm.copy()
+    # Until a button is pressed the leader arm holds these targets (checked against its limits before power-on).
+    right_q = leader_ready_q[0:7].copy()
+    left_q = leader_ready_q[7:14].copy()
     right_minimum_time = 1.0
     left_minimum_time = 1.0
     last_collision_log_time = 0.0

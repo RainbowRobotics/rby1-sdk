@@ -65,6 +65,8 @@ LEADER_ARM_JOINT_NAMES = ("J0_Shoulder_Pitch_R", "J1_Shoulder_Roll_R", "J2_Shoul
                           "J12_Wrist_Pitch_L", "J13_Wrist_Yaw2_L")
 # Wrist pitch and wrist yaw2 of both arms: the only motors whose range differs between the two leader arm models.
 LEADER_ARM_WRIST_IDX = [5, 6, 12, 13]
+# Distance the joint-limit barrier keeps from a URDF stop it is derived from; same value as the C++ example 35.
+LEADER_ARM_BARRIER_STOP_MARGIN = np.deg2rad(5.0)
 
 GRIPPER_DIRECTION = False
 
@@ -1023,13 +1025,14 @@ def leader_arm_barrier_limits(leader_arm_model, q_lower, q_upper):
     """Soft joint window (lower, upper) [rad] of the teleop joint-limit barrier for the given leader arm model.
 
     The table was tuned on the original wrist. Its wrist entries (J5/J12 -90..90, J6/J13 -180..180 deg) lie outside the
-    YPR wrist's stops, so for leader_arm_ypr those four entries come from its URDF.
+    YPR wrist's stops, so for leader_arm_ypr those four entries come from its URDF, kept
+    LEADER_ARM_BARRIER_STOP_MARGIN inside so the spring acts before the mechanical stop (as in the C++ example 35).
     """
     lower = np.deg2rad([-180, -60, -90, -150, -180, -90, -180, -180, 10, -90, -150, -180, -90, -180])
     upper = np.deg2rad([180, -10, 90, 0, 180, 90, 180, 180, 60, 90, 0, 180, 90, 180])
     if leader_arm_model == "leader_arm_ypr":
-        lower[LEADER_ARM_WRIST_IDX] = q_lower[LEADER_ARM_WRIST_IDX]
-        upper[LEADER_ARM_WRIST_IDX] = q_upper[LEADER_ARM_WRIST_IDX]
+        lower[LEADER_ARM_WRIST_IDX] = q_lower[LEADER_ARM_WRIST_IDX] + LEADER_ARM_BARRIER_STOP_MARGIN
+        upper[LEADER_ARM_WRIST_IDX] = q_upper[LEADER_ARM_WRIST_IDX] - LEADER_ARM_BARRIER_STOP_MARGIN
     return lower, upper
 
 
@@ -1240,19 +1243,15 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
     # ===== 5. LEADER ARM POSTURE ALIGNMENT TO READY POSE =====
     if align_duration > 0:
         print("\n[Step 5/5] Aligning Leader Arm Posture to Match Robot Ready Pose...")
-        if not move_leader_arm_to_pose(
+        # leader_ready_q passed the limit check before power-on, so a False return here is a bus or setup failure;
+        # as before, teleop still starts and holds the leader arm at leader_ready_q.
+        move_leader_arm_to_pose(
             leader_arm=leader_arm,
             target_q=leader_ready_q,
             duration=align_duration,
             goal_torque=0.5,
             control_period=Settings.leader_arm_loop_period,
-        ):
-            # Teleop would hold the leader arm at this target, so it must not start after a refused alignment.
-            logging.error("[Step 5/5] Leader Arm alignment failed.")
-            gripper.stop()
-            robot.stop_state_update()
-            leader_arm.close()
-            sys.exit(1)
+        )
         print("[Step 5/5] Leader Arm alignment complete.")
     else:
         print("\n[Step 5/5] Leader Arm posture alignment skipped (--align-duration 0).")

@@ -1037,7 +1037,7 @@ def leader_arm_ready_target(pose: Pose):
 
 
 def read_robot_info(robot):
-    """robot.get_robot_info(), or None if the call fails (callers then fall back to the original wrist)."""
+    """robot.get_robot_info(), or None if the call fails (select_ready_pose then treats the robot wrist as unknown)."""
     try:
         return robot.get_robot_info()
     except Exception as e:
@@ -1045,18 +1045,27 @@ def read_robot_info(robot):
         return None
 
 
-def robot_has_ypr_wrist(robot_info):
-    """True if the robot has the YPR wrist (right_arm_5 / left_arm_5 -50..50 deg), i.e. it is an M v1.3 / v1.4.
+def robot_wrist(robot_info):
+    """("ypr" | "original" | "unknown", detail) for the robot's own wrist.
 
-    Every M v1.3 / v1.4 ships with the YPR leader arm and has the YPR robot wrist, so the SDK's model/version ->
-    leader arm mapping also answers this; reusing it keeps one place that knows which versions have that wrist.
-    Without robot info, or with an rby1-sdk that lacks the resolver, this cannot tell and returns False.
+    "ypr" is the YPR wrist of the M v1.3 / v1.4 (right_arm_5 / left_arm_5 -50..50 deg). Every M v1.3 / v1.4 ships with
+    the YPR leader arm and has the YPR robot wrist, so the SDK's model/version -> leader arm mapping also answers this;
+    reusing it keeps one place that knows which versions have that wrist. "unknown" (no robot info, an rby1-sdk
+    without the resolver, or a resolver fallback such as an unversioned M core reporting v1.0) is kept apart from
+    "original" so the printed reason never claims a wrist type that was not read from the robot.
     """
+    if robot_info is None:
+        return "unknown", "no robot info"
     resolve_leader_arm_model = getattr(rby.upc, "resolve_leader_arm_model", None)
-    if robot_info is None or resolve_leader_arm_model is None:
-        return False
+    if resolve_leader_arm_model is None:
+        return "unknown", "this rby1-sdk has no rby1_sdk.upc.resolve_leader_arm_model"
     selection = resolve_leader_arm_model(robot_info.robot_model_name, robot_info.robot_model_version)
-    return selection.model == "leader_arm_ypr"
+    if selection.fallback:
+        return "unknown", selection.reason
+    label = f"robot {robot_info.robot_model_name} {robot_info.robot_model_version}"
+    if selection.model == "leader_arm_ypr":
+        return "ypr", f"{label} has the YPR wrist"
+    return "original", f"{label} has the original wrist"
 
 
 def select_ready_pose(robot_model_name, robot_info, leader_arm_model):
@@ -1064,18 +1073,21 @@ def select_ready_pose(robot_model_name, robot_info, leader_arm_model):
 
     READY_POSE puts right_arm_5 / left_arm_5 at 70 deg. That is outside the YPR wrist of the M v1.3 / v1.4 robot and
     outside the YPR leader arm (J5_Wrist_Pitch_R / J12_Wrist_Pitch_L -50..50 deg), and the same pose drives both, so
-    either one having the YPR wrist selects READY_POSE_WRIST_STRAIGHT. Everything else keeps READY_POSE unchanged.
+    either one having the YPR wrist selects READY_POSE_WRIST_STRAIGHT. Everything else, including a robot whose wrist
+    cannot be told, keeps READY_POSE unchanged.
     """
+    wrist, wrist_detail = robot_wrist(robot_info)
     reasons = []
-    if robot_has_ypr_wrist(robot_info):
-        reasons.append(f"robot {robot_info.robot_model_name} {robot_info.robot_model_version} has the YPR wrist")
+    if wrist == "ypr":
+        reasons.append(wrist_detail)
     if leader_arm_model == "leader_arm_ypr":
         reasons.append("leader arm leader_arm_ypr has the YPR wrist")
     if reasons:
         return (READY_POSE_WRIST_STRAIGHT[robot_model_name],
                 "READY_POSE_WRIST_STRAIGHT (right_arm_5 / left_arm_5 0 deg): " + "; ".join(reasons))
-    robot_wrist = "original wrist assumed (no robot info)" if robot_info is None else "original wrist"
-    return READY_POSE[robot_model_name], f"READY_POSE (right_arm_5 / left_arm_5 70 deg): {robot_wrist}"
+    if wrist == "unknown":
+        wrist_detail = f"original wrist assumed (robot wrist unknown: {wrist_detail})"
+    return READY_POSE[robot_model_name], f"READY_POSE (right_arm_5 / left_arm_5 70 deg): {wrist_detail}"
 
 
 def leader_arm_barrier_limits(leader_arm_model, q_lower, q_upper):

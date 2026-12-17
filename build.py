@@ -17,6 +17,10 @@ import skbuild.constants
 
 __all__ = ("build",)
 
+# Only the leader arm URDFs (a few KB) go into the wheel, for rby1_sdk.upc.leader_arm_model_path. The robot models
+# with their meshes stay sdist-only: about 88 MB compressed per wheel.
+LEADER_ARM_MODELS = ("leader_arm", "leader_arm_ypr")
+
 
 def build(setup_kwargs: Dict[str, Any]) -> None:
     """Build Conan-based C++ project"""
@@ -46,12 +50,17 @@ def build(setup_kwargs: Dict[str, Any]) -> None:
     remove_files(dest_dir, "**/*.pyd")
     remove_files(dest_dir, "**/*.so")
     remove_files(dest_dir, "**/*.pyi")
+    remove_files(dest_dir, "**/*.urdf")
 
     # Copy built C-extensions back to the project.
     copy_files(src_dir, dest_dir, "**/*.py")
     copy_files(src_dir, dest_dir, "**/*.pyd")
     copy_files(src_dir, dest_dir, "**/*.so")
     copy_files(src_dir, dest_dir, "**/*.pyi")
+
+    # Straight from the source tree: the top-level CMake install rules are skipped for Python builds.
+    for model in LEADER_ARM_MODELS:
+        copy_files(Path("models"), dest_dir / "models", f"{model}/model.urdf")
 
 
 def remove_files(target_dir: Path, pattern: str) -> None:

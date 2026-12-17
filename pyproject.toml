@@ -23,6 +23,8 @@ include = [
     { path = "rby1_sdk/**/*.pyd", format = "wheel" },
     { path = "rby1_sdk/**/*.pyi", format = "wheel" },
     { path = "rby1_sdk/**/*.so", format = "wheel" },
+    # Leader arm URDFs copied by build.py (rby1_sdk.upc.leader_arm_model_path).
+    { path = "rby1_sdk/models/**/*.urdf", format = "wheel" },
 ]
 
 [tool.poetry.build]

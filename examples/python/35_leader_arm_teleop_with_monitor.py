@@ -21,8 +21,8 @@
 # any model ship with the YPR-wrist leader arm).
 #
 # Ready pose: READY_POSE puts right_arm_5 / left_arm_5 at 70 deg, beyond the YPR wrist (+-50 deg) of both the v1.3 /
-# v1.4 robot and the YPR leader arm. On such a robot, or with leader_arm_ypr, the example uses READY_POSE_WRIST_STRAIGHT
-# (the same pose with the wrist at 0 deg) and prints which pose it chose.
+# v1.4 robot and the YPR leader arm. On such a robot, or with leader_arm_ypr, the example uses READY_POSE_YPR_WRIST
+# (the same gripper position and tilt, reached through the YPR wrist) and prints which pose it chose.
 #
 # Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 #
@@ -101,20 +101,21 @@ READY_POSE = {
     ),
 }
 
-# READY_POSE with the wrist straight (right_arm_5 / left_arm_5 at 0 deg instead of 70 deg), for the YPR wrist: the
-# v1.3 / v1.4 robot (right_arm_5 / left_arm_5 -50..50 deg) and the YPR leader arm (J5_Wrist_Pitch_R /
-# J12_Wrist_Pitch_L -50..50 deg) cannot reach 70 deg. Zeroing the wrist is the same rule rby1-lerobot used to derive its
-# v1.3 ready pose from the v1.2 one; the other joints are unchanged so the rest of the posture stays as tested.
-READY_POSE_WRIST_STRAIGHT = {
+# READY_POSE for the YPR wrist: the v1.3 / v1.4 robot (right_arm_5 / left_arm_5 -50..50 deg) and the YPR leader arm
+# (J5_Wrist_Pitch_R / J12_Wrist_Pitch_L -50..50 deg) cannot pitch 70 deg, so right_arm_4 / right_arm_6 share the tilt
+# with right_arm_5 (40 deg, inside the leader arm soft limit). On the model_v1.3 URDF the grippers end within 1 cm and
+# 1 deg of where READY_POSE puts them on v1.2 (tilted 50 deg from straight down); only the roll about the gripper axis
+# differs (about 45 deg), because a 40 deg pitch cannot also keep it.
+READY_POSE_YPR_WRIST = {
     "A": Pose(
         toros=np.deg2rad([0.0, 45.0, -90.0, 45.0, 0.0, 0.0]),
-        right_arm=np.deg2rad([0.0, -5.0, 0.0, -120.0, 0.0, 0.0, 0.0]),
-        left_arm=np.deg2rad([0.0, 5.0, 0.0, -120.0, 0.0, 0.0, 0.0]),
+        right_arm=np.deg2rad([12.0, -5.0, 2.0, -126.0, 64.0, 40.0, 55.0]),
+        left_arm=np.deg2rad([12.0, 5.0, -2.0, -126.0, -64.0, 40.0, -55.0]),
     ),
     "M": Pose(
         toros=np.deg2rad([0.0, 45.0, -90.0, 45.0, 0.0, 0.0]),
-        right_arm=np.deg2rad([0.0, -5.0, 0.0, -120.0, 0.0, 0.0, 0.0]),
-        left_arm=np.deg2rad([0.0, 5.0, 0.0, -120.0, 0.0, 0.0, 0.0]),
+        right_arm=np.deg2rad([12.0, -5.0, 2.0, -126.0, 64.0, 40.0, 55.0]),
+        left_arm=np.deg2rad([12.0, 5.0, -2.0, -126.0, -64.0, 40.0, -55.0]),
     ),
 }
 
@@ -1031,7 +1032,7 @@ def leader_arm_ready_target(pose: Pose):
 
     Leader arm joint i drives robot arm joint i one to one, without an offset (also on the YPR wrist), so the target
     is the robot ready arm pose itself. Whether the selected leader arm can reach it is checked against its URDF before
-    anything moves (see select_ready_pose for why the YPR wrist gets the wrist-straight pose).
+    anything moves (see select_ready_pose for why the YPR wrist gets its own pose).
     """
     return np.concatenate([pose.right_arm, pose.left_arm])
 
@@ -1073,7 +1074,7 @@ def select_ready_pose(robot_model_name, robot_info, leader_arm_model):
 
     READY_POSE puts right_arm_5 / left_arm_5 at 70 deg. That is outside the YPR wrist of the v1.3 / v1.4 robot and
     outside the YPR leader arm (J5_Wrist_Pitch_R / J12_Wrist_Pitch_L -50..50 deg), and the same pose drives both, so
-    either one having the YPR wrist selects READY_POSE_WRIST_STRAIGHT. Everything else, including a robot whose wrist
+    either one having the YPR wrist selects READY_POSE_YPR_WRIST. Everything else, including a robot whose wrist
     cannot be told, keeps READY_POSE unchanged.
     """
     wrist, wrist_detail = robot_wrist(robot_info)
@@ -1083,8 +1084,8 @@ def select_ready_pose(robot_model_name, robot_info, leader_arm_model):
     if leader_arm_model == "leader_arm_ypr":
         reasons.append("leader arm leader_arm_ypr has the YPR wrist")
     if reasons:
-        return (READY_POSE_WRIST_STRAIGHT[robot_model_name],
-                "READY_POSE_WRIST_STRAIGHT (right_arm_5 / left_arm_5 0 deg): " + "; ".join(reasons))
+        return (READY_POSE_YPR_WRIST[robot_model_name],
+                "READY_POSE_YPR_WRIST (right_arm_5 / left_arm_5 40 deg): " + "; ".join(reasons))
     if wrist == "unknown":
         wrist_detail = f"original wrist assumed (robot wrist unknown: {wrist_detail})"
     return READY_POSE[robot_model_name], f"READY_POSE (right_arm_5 / left_arm_5 70 deg): {wrist_detail}"
@@ -1204,7 +1205,7 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
     if violations:
         logging.error(f"The leader arm ready target is outside the {leader_arm_model_name} joint limits: "
                       + "; ".join(violations)
-                      + ". Nothing was powered or moved. Change READY_POSE / READY_POSE_WRIST_STRAIGHT so that "
+                      + ". Nothing was powered or moved. Change READY_POSE / READY_POSE_YPR_WRIST so that "
                       "every arm joint lies inside the leader arm limits.")
         sys.exit(1)
 

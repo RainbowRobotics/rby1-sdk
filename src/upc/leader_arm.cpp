@@ -119,17 +119,9 @@ bool LeaderArm::StartControl(const std::function<ControlInput(const State& state
 
   auto rc = dyn::LoadRobotFromURDF(model_path_, "Base");
   dyn_robot_ = std::make_shared<dyn::Robot<kDOF>>(rc);
-  dyn_state_ = dyn_robot_->MakeState(
-      {"Base", "Link_0R", "Link_1R", "Link_2R", "Link_3R", "Link_4R", "Link_5R", "Link_6R", "Link_0L", "Link_1L",
-       "Link_2L", "Link_3L", "Link_4L", "Link_5L", "Link_6L"},
-      {"J0_Shoulder_Pitch_R", "J1_Shoulder_Roll_R", "J2_Shoulder_Yaw_R", "J3_Elbow_R", "J4_Wrist_Yaw1_R",
-       "J5_Wrist_Pitch_R", "J6_Wrist_Yaw2_R", "J7_Shoulder_Pitch_L", "J8_Shoulder_Roll_L", "J9_Shoulder_Yaw_L",
-       "J10_Elbow_L", "J11_Wrist_Yaw1_L", "J12_Wrist_Pitch_L", "J13_Wrist_Yaw2_L"});
+  dyn_state_ = dyn_robot_->MakeState(std::vector<std::string>(kLinkNames.begin(), kLinkNames.end()),
+                                     std::vector<std::string>(kJointNames.begin(), kJointNames.end()));
   dyn_state_->SetGravity({0, 0, 0, 0, 0, -9.81});
-
-  const int kBaseLinkId = 0;
-  const int kRightLinkId = 7;
-  const int kLeftLinkId = 14;
 
   std::vector<int> motor_ids;  // Motor IDs for active motors
   for (int id : active_ids_) {
@@ -212,8 +204,8 @@ bool LeaderArm::StartControl(const std::function<ControlInput(const State& state
         dyn_robot_->ComputeForwardKinematics(dyn_state_);
         state_.gravity_term = dyn_robot_->ComputeGravityTerm(dyn_state_) * kTorqueScaling;
 
-        state_.T_right = dyn_robot_->ComputeTransformation(dyn_state_, kBaseLinkId, kRightLinkId);
-        state_.T_left = dyn_robot_->ComputeTransformation(dyn_state_, kBaseLinkId, kLeftLinkId);
+        state_.T_right = dyn_robot_->ComputeTransformation(dyn_state_, kBaseLinkIndex, kRightLinkIndex);
+        state_.T_left = dyn_robot_->ComputeTransformation(dyn_state_, kBaseLinkIndex, kLeftLinkIndex);
 
         // Control
         if (control_ && state_updated_ && !ctrl_running_.load()) {

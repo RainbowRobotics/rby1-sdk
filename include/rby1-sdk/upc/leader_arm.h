@@ -27,6 +27,19 @@ class RBY1_SDK_API LeaderArm {
   static constexpr int kRightToolId = 0x80;
   static constexpr int kLeftToolId = 0x81;
 
+  // Frames and actuated joints every leader arm model (models/leader_arm*/model.urdf) must provide: StartControl builds
+  // its dynamics state from them, and T_right / T_left are kLinkNames[kRightLinkIndex / kLeftLinkIndex] in "Base".
+  static constexpr std::array<const char*, kDOF + 1> kLinkNames{"Base",    "Link_0R", "Link_1R", "Link_2R", "Link_3R",
+                                                                "Link_4R", "Link_5R", "Link_6R", "Link_0L", "Link_1L",
+                                                                "Link_2L", "Link_3L", "Link_4L", "Link_5L", "Link_6L"};
+  static constexpr std::array<const char*, kDOF> kJointNames{
+      "J0_Shoulder_Pitch_R", "J1_Shoulder_Roll_R", "J2_Shoulder_Yaw_R",   "J3_Elbow_R",         "J4_Wrist_Yaw1_R",
+      "J5_Wrist_Pitch_R",    "J6_Wrist_Yaw2_R",    "J7_Shoulder_Pitch_L", "J8_Shoulder_Roll_L", "J9_Shoulder_Yaw_L",
+      "J10_Elbow_L",         "J11_Wrist_Yaw1_L",   "J12_Wrist_Pitch_L",   "J13_Wrist_Yaw2_L"};
+  static constexpr int kBaseLinkIndex = 0;
+  static constexpr int kRightLinkIndex = 7;
+  static constexpr int kLeftLinkIndex = 14;
+
   struct State {
     Eigen::Vector<double, kDOF> q_joint;
     Eigen::Vector<double, kDOF> qvel_joint;

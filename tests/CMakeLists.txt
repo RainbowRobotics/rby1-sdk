@@ -6,3 +6,8 @@ add_test(NAME leader_arm_ypr_model COMMAND test_leader_arm_ypr_model)
 add_executable(test_leader_arm_model leader_arm_model_test.cpp)
 target_link_libraries(test_leader_arm_model PRIVATE rby1-sdk)
 add_test(NAME leader_arm_model COMMAND test_leader_arm_model)
+
+add_executable(test_leader_arm_names leader_arm_names_test.cpp)
+target_link_libraries(test_leader_arm_names PRIVATE rby1-sdk)
+target_compile_definitions(test_leader_arm_names PRIVATE -DMODELS_PATH="${PROJECT_SOURCE_DIR}/models")
+add_test(NAME leader_arm_names COMMAND test_leader_arm_names)

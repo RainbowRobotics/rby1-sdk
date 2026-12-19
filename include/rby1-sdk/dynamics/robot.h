@@ -330,8 +330,8 @@ class Robot {
     Eigen::Matrix<double, DOF, DOF> M(n_joints_, n_joints_);
     M.setZero();
 
-    std::vector<Eigen::Matrix<double, 6, DOF>> J;
-    J.resize(n_joints_);
+    // Sized explicitly: with a dynamic DOF (-1) a default-constructed 6 x DOF matrix has no columns.
+    std::vector<Eigen::Matrix<double, 6, DOF>> J(n_joints_, Eigen::Matrix<double, 6, DOF>::Zero(6, n_joints_));
 
     for (int i = 0; i < (int)n_joints_; i++) {
       int parent_joint_idx = links_[joints_[i].parent_link_idx].parent_joint_idx;

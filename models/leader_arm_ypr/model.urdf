@@ -1,0 +1,546 @@
+<?xml version="1.0"?>
+<robot name="Leader_Arm_YPR">
+  <!-- RB-Y1 leader arm with the YPR wrist (shared by every leader arm generation with this wrist). The wrist pitch
+       J5_Wrist_Pitch_R / J12_Wrist_Pitch_L drives a parallelogram whose passive joints carry <mimic> for other tools
+       and in_model_type="fixed" for rby1-sdk; see README.md. -->
+  <!-- Links -->
+
+  <link name="Base">
+
+    <inertial>
+      <mass value="0.68456450"/>
+      <origin rpy="0 0 0" xyz="-0.01647218 0.00002794 -0.01198555"/>
+      <inertia ixx="0.00447035" ixy="-0.00000002" ixz="-0.00000097" iyy="0.00049451" iyz="0.00000026" izz="0.00467439"/>
+    </inertial>
+
+    <visual>
+    <origin xyz="0.0 0.0 0.010"/>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Base.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+  <!-- Links_L -->
+  <link name="Link_0L">
+    <inertial>
+      <mass value="0.24405555"/>
+      <origin rpy="0 0 0" xyz="-0.00080733 -0.01087078 0.01028963"/>
+      <inertia ixx="0.00012432" ixy="0.00000020" ixz="-0.00000253" iyy="0.00011694" iyz="-0.00000434" izz="0.00009756"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_0L.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+    <link name="Link_1L">
+    <inertial>
+      <mass value="0.25706056"/>
+      <origin rpy="0 0 0" xyz="0.01303542 0.00024190 -0.06413694"/>
+      <inertia ixx="0.00016099" ixy="-0.00000015" ixz="0.00003303" iyy="0.00021848" iyz="-0.00000097" izz="0.00012662"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_1L.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+    <link name="Link_2L">
+    <inertial>
+      <mass value="0.22129943"/>
+      <origin rpy="0 0 0" xyz="0.00679178 -0.00016235 -0.16276942"/>
+      <inertia ixx="0.00033248" ixy="0.00000032" ixz="0.00007091" iyy="0.00038149" iyz="-0.00000124" izz="0.00009296"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_2L.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+    <link name="Link_3L">
+    <inertial>
+      <mass value="0.16543514"/>
+      <origin rpy="0 0 0" xyz="-0.02115015 0.00005387 -0.04188620"/>
+      <inertia ixx="0.00006663" ixy="0.00000015" ixz="-0.00000202" iyy="0.00007174" iyz="-0.00000002" izz="0.00006530"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_3L.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+    <link name="Link_4L">
+    <inertial>
+      <mass value="0.224"/>
+      <origin rpy="0 0 0" xyz="-0.005141 -0.000636 0.082443"/>
+      <inertia ixx="0.000340549" ixy="0.000000186" ixz="-0.000012846" iyy="0.000353462" iyz="-0.000002580" izz="0.000081944"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_4L.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+    <link name="Link_5L">
+    <inertial>
+      <mass value="0.111"/>
+      <origin rpy="0 0 0" xyz="0.001549 -0.001481 -0.007398"/>
+      <inertia ixx="0.000036940" ixy="-0.000000255" ixz="-0.000001775" iyy="0.000034963" iyz="0.000001704" izz="0.000023763"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_5L.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+   <link name="Link_6L">
+    <inertial>
+      <mass value="0.283"/>
+      <origin rpy="0 0 0" xyz="0.086252 0.000251 -0.089584"/>
+      <inertia ixx="0.000654522" ixy="-0.000023143" ixz="0.000149867" iyy="0.000902691" iyz="0.000067425" izz="0.000368400"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_6L.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+  
+  <!-- Links_R -->
+      <link name="Link_0R">
+    <inertial>
+      <mass value="0.24405555"/>
+      <origin rpy="0 0 0" xyz="-0.00080733 0.01087078 0.01028963"/>
+      <inertia ixx="0.00012432" ixy="-0.00000020" ixz="-0.00000253" iyy="0.00011694" iyz="0.00000434" izz="0.00009756"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_0R.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+    <link name="Link_1R">
+    <inertial>
+      <mass value="0.25937806"/>
+      <origin rpy="0 0 0" xyz="0.01311552 -0.00007170 -0.06419826"/>
+      <inertia ixx="0.00016209" ixy="-0.00000024" ixz="0.00003317" iyy="0.00021952" iyz="0.00000127" izz="0.00012824"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_1R.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+      <link name="Link_2R">
+    <inertial>
+      <mass value="0.21851815"/>
+      <origin rpy="0 0 0" xyz="0.00715696 0.00016441 -0.16304985"/>
+      <inertia ixx="0.00032915" ixy="-0.00000030" ixz="0.00006914" iyy="0.00037588" iyz="0.00000124" izz="0.00009068"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_2R.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+      <link name="Link_3R">
+    <inertial>
+      <mass value="0.16532217"/>
+      <origin rpy="0 0 0" xyz="-0.02116461 -0.00005390 -0.04187114"/>
+      <inertia ixx="0.00006663" ixy="-0.00000015" ixz="-0.00000207" iyy="0.00007170" iyz="0.00000003" izz="0.00006523"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_3R.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+  <link name="Link_4R">
+    <inertial>
+      <mass value="0.224"/>
+      <origin rpy="0 0 0" xyz="-0.005141 0.000636 0.082443"/>
+      <inertia ixx="0.000340549" ixy="-0.000000187" ixz="-0.000012846" iyy="0.000353462" iyz="0.000002580" izz="0.000081944"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_4R.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+      <link name="Link_5R">
+    <inertial>
+      <mass value="0.111"/>
+      <origin rpy="0 0 0" xyz="0.001549 0.001481 -0.007398"/>
+      <inertia ixx="0.000036940" ixy="0.000000255" ixz="-0.000001775" iyy="0.000034963" iyz="-0.000001704" izz="0.000023763"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_5R.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+      <link name="Link_6R">
+    <inertial>
+      <mass value="0.283"/>
+      <origin rpy="0 0 0" xyz="0.087516 0.001013 -0.089584"/>
+      <inertia ixx="0.000654659" ixy="0.000017872" ixz="0.000156640" iyy="0.000913096" iyz="-0.000060653" izz="0.000378943"/>
+    </inertial>
+
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_6R.stl" />
+      </geometry>
+      <material name="LightGrey">
+        <color rgba="0.7 0.7 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+
+
+
+  <!-- Passive parallelogram links of the wrist pitch (J5 / J12) -->
+  <link name="Link_5_Input_R">
+    <inertial>
+      <mass value="0.010"/>
+      <origin rpy="0 0 0" xyz="0 0.023861 0"/>
+      <inertia ixx="0.000000316" ixy="0" ixz="0" iyy="0.000001558" iyz="0" izz="0.000001516"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_5_Input_R.stl"/>
+      </geometry>
+      <material name="LightGrey"><color rgba="0.7 0.7 0.7 1.0"/></material>
+    </visual>
+  </link>
+
+  <link name="Link_Side_Upper_R">
+    <inertial>
+      <mass value="0.018"/>
+      <origin rpy="0 0 0" xyz="-0.001500 0.032229 0.035500"/>
+      <inertia ixx="0.000016866" ixy="-0.000000005" ixz="0.000000000" iyy="0.000017162" iyz="0.000000000" izz="0.000000413"/>
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_Side_Upper_R.stl"/>
+      </geometry>
+      <material name="LightGrey"><color rgba="0.7 0.7 0.7 1.0"/></material>
+    </visual>
+  </link>
+
+  <link name="Link_Side_Lower_R">
+    <inertial>
+      <mass value="0.018"/>
+      <origin rpy="0 0 0" xyz="0.001500 0.032229 0.035500"/>
+      <inertia ixx="0.000016866" ixy="0.000000005" ixz="0.000000000" iyy="0.000017162" iyz="0.000000000" izz="0.000000413"/>
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_Side_Lower_R.stl"/>
+      </geometry>
+      <material name="LightGrey"><color rgba="0.7 0.7 0.7 1.0"/></material>
+    </visual>
+  </link>
+
+  <link name="Link_5_Input_L">
+    <inertial>
+      <mass value="0.010"/>
+      <origin rpy="0 0 0" xyz="0 -0.023861 0"/>
+      <inertia ixx="0.000000316" ixy="0" ixz="0" iyy="0.000001558" iyz="0" izz="0.000001516"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_5_Input_L.stl"/>
+      </geometry>
+      <material name="LightGrey"><color rgba="0.7 0.7 0.7 1.0"/></material>
+    </visual>
+  </link>
+
+  <link name="Link_Side_Upper_L">
+    <inertial>
+      <mass value="0.018"/>
+      <origin rpy="0 0 0" xyz="-0.001500 -0.032229 0.035500"/>
+      <inertia ixx="0.000016866" ixy="0.000000005" ixz="0.000000000" iyy="0.000017162" iyz="0.000000000" izz="0.000000413"/>
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_Side_Upper_L.stl"/>
+      </geometry>
+      <material name="LightGrey"><color rgba="0.7 0.7 0.7 1.0"/></material>
+    </visual>
+  </link>
+
+  <link name="Link_Side_Lower_L">
+    <inertial>
+      <mass value="0.018"/>
+      <origin rpy="0 0 0" xyz="0.001500 -0.032229 0.035500"/>
+      <inertia ixx="0.000016866" ixy="-0.000000005" ixz="0.000000000" iyy="0.000017162" iyz="0.000000000" izz="0.000000413"/>
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh scale="0.001 0.001 0.001" filename="meshes/MA_Link_Side_Lower_L.stl"/>
+      </geometry>
+      <material name="LightGrey"><color rgba="0.7 0.7 0.7 1.0"/></material>
+    </visual>
+  </link>
+
+    <!-- Joints -->
+    <!-- Joints_L -->
+
+
+  <joint name="J7_Shoulder_Pitch_L" type="revolute">
+    <parent link="Base"/>
+    <child link="Link_0L"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 0.150 0.0"/>
+    <axis xyz="0.0 0.9397 0.3420"/>
+    <limit effort="1000.0" lower="-3.14159265" upper="3.14159265" velocity="3.14159265"/>
+  </joint>
+
+  <joint name="J8_Shoulder_Roll_L" type="revolute">
+    <parent link="Link_0L"/>
+    <child link="Link_1L"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="1000.0" lower="-0.174532925" upper="2.356194488" velocity="3.14159265"/>
+  </joint>
+
+  <joint name="J9_Shoulder_Yaw_L" type="revolute">
+    <parent link="Link_1L"/>
+    <child link="Link_2L"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="1000.0" lower="-2.705260338" upper="2.705260338" velocity="3.14159265"/>
+  </joint>
+
+    <joint name="J10_Elbow_L" type="revolute">
+    <parent link="Link_2L"/>
+    <child link="Link_3L"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.031 0.0 -0.19595"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-3.14159265" upper="0.087266463" velocity="3.14159265"/>
+  </joint>
+
+    <joint name="J11_Wrist_Yaw1_L" type="revolute">
+    <parent link="Link_3L"/>
+    <child link="Link_4L"/>
+    <origin rpy="0.0 0.0 0.0" xyz="-0.031 0.0 -0.21575"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="1000.0" lower="-2.705260338" upper="2.705260338" velocity="3.14159265"/>
+  </joint>
+
+    <joint name="J12_Wrist_Pitch_L" type="revolute">
+    <parent link="Link_4L"/>
+    <child link="Link_5L"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-0.872664626" upper="0.872664626" velocity="3.14159265"/>
+  </joint>
+
+    <joint name="J13_Wrist_Yaw2_L" type="revolute">
+    <parent link="Link_5L"/>
+    <child link="Link_6L"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="1000.0" lower="-1.483529864" upper="1.483529864" velocity="3.14159265"/>
+  </joint>
+
+  <!-- Joints_R -->
+  <joint name="J0_Shoulder_Pitch_R" type="revolute">
+    <parent link="Base"/>
+    <child link="Link_0R"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 -0.150 0.0"/>
+    <axis xyz="0.0 0.9397 -0.3420"/>
+    <limit effort="1000.0" lower="-3.14159265" upper="3.14159265" velocity="3.14159265"/>
+  </joint>
+
+  <joint name="J1_Shoulder_Roll_R" type="revolute">
+    <parent link="Link_0R"/>
+    <child link="Link_1R"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="1000.0" lower="-2.356194488" upper="0.174532925" velocity="3.14159265"/>
+  </joint>
+
+  <joint name="J2_Shoulder_Yaw_R" type="revolute">
+    <parent link="Link_1R"/>
+    <child link="Link_2R"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="1000.0" lower="-2.705260338" upper="2.705260338" velocity="3.14159265"/>
+  </joint>
+
+    <joint name="J3_Elbow_R" type="revolute">
+    <parent link="Link_2R"/>
+    <child link="Link_3R"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.031 0.0 -0.19595"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-3.14159265" upper="0.087266463" velocity="3.14159265"/>
+  </joint>
+
+    <joint name="J4_Wrist_Yaw1_R" type="revolute">
+    <parent link="Link_3R"/>
+    <child link="Link_4R"/>
+    <origin rpy="0.0 0.0 0.0" xyz="-0.031 0.0 -0.21575"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="1000.0" lower="-2.705260338" upper="2.705260338" velocity="3.14159265"/>
+  </joint>
+
+    <joint name="J5_Wrist_Pitch_R" type="revolute">
+    <parent link="Link_4R"/>
+    <child link="Link_5R"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-0.872664626" upper="0.872664626" velocity="3.14159265"/>
+  </joint>
+
+    <joint name="J6_Wrist_Yaw2_R" type="revolute">
+    <parent link="Link_5R"/>
+    <child link="Link_6R"/>
+    <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="1000.0" lower="-1.483529864" upper="1.483529864" velocity="3.14159265"/>
+  </joint>
+
+  <!-- Passive parallelogram joints: no motor, angle follows the wrist pitch through <mimic>.
+       in_model_type="fixed" is read by rby1-sdk only: it keeps the model at 14 DOF by welding each passive link at
+       its zero pose (README.md gives the gravity error this costs). -->
+  <!-- 261210 fix: Side_Upper/Lower visual origin -> 0 (meshes sit at joint x +-15 mm, the two ends of Link_5_Input); inertial x shifted by the same 15 mm -->
+  <joint name="J5_Wrist_Pitch_R_Input" type="revolute" in_model_type="fixed">
+    <parent link="Link_4R"/>
+    <child link="Link_5_Input_R"/>
+    <origin rpy="0 0 0" xyz="0 0 0.071"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-0.872664626" upper="0.872664626" velocity="3.14159265"/>
+    <mimic joint="J5_Wrist_Pitch_R" multiplier="1.0" offset="0.0"/>
+  </joint>
+
+  <joint name="J5_Side_Upper_R" type="revolute" in_model_type="fixed">
+    <parent link="Link_5R"/>
+    <child link="Link_Side_Upper_R"/>
+    <origin rpy="0 0 0" xyz="0.015 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-0.872664626" upper="0.872664626" velocity="3.14159265"/>
+    <mimic joint="J5_Wrist_Pitch_R" multiplier="-1.0" offset="0.0"/>
+  </joint>
+
+  <joint name="J5_Side_Lower_R" type="revolute" in_model_type="fixed">
+    <parent link="Link_5R"/>
+    <child link="Link_Side_Lower_R"/>
+    <origin rpy="0 0 0" xyz="-0.015 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-0.872664626" upper="0.872664626" velocity="3.14159265"/>
+    <mimic joint="J5_Wrist_Pitch_R" multiplier="-1.0" offset="0.0"/>
+  </joint>
+
+  <joint name="J12_Wrist_Pitch_L_Input" type="revolute" in_model_type="fixed">
+    <parent link="Link_4L"/>
+    <child link="Link_5_Input_L"/>
+    <origin rpy="0 0 0" xyz="0 0 0.071"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-0.872664626" upper="0.872664626" velocity="3.14159265"/>
+    <mimic joint="J12_Wrist_Pitch_L" multiplier="1.0" offset="0.0"/>
+  </joint>
+
+  <joint name="J12_Side_Upper_L" type="revolute" in_model_type="fixed">
+    <parent link="Link_5L"/>
+    <child link="Link_Side_Upper_L"/>
+    <origin rpy="0 0 0" xyz="0.015 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-0.872664626" upper="0.872664626" velocity="3.14159265"/>
+    <mimic joint="J12_Wrist_Pitch_L" multiplier="-1.0" offset="0.0"/>
+  </joint>
+
+  <joint name="J12_Side_Lower_L" type="revolute" in_model_type="fixed">
+    <parent link="Link_5L"/>
+    <child link="Link_Side_Lower_L"/>
+    <origin rpy="0 0 0" xyz="-0.015 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="1000.0" lower="-0.872664626" upper="0.872664626" velocity="3.14159265"/>
+    <mimic joint="J12_Wrist_Pitch_L" multiplier="-1.0" offset="0.0"/>
+  </joint>
+</robot>

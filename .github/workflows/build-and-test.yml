@@ -110,7 +110,7 @@ jobs:
       - name: Configure CMake (Linux or macOS - Release)
         if: ${{ startsWith(matrix.os, 'ubuntu') || startsWith(matrix.os, 'macos') }}
         run: |
-          cmake --preset conan-release -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/_output -DBUILD_EXAMPLES=ON -DINSTALL_MODELS=OFF
+          cmake --preset conan-release -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/_output -DBUILD_EXAMPLES=ON -DINSTALL_MODELS=OFF -DRBY1_SDK_BUILD_TESTS=ON
 
       - name: Configure CMake (Windows - Release)
         if: startsWith(matrix.os, 'windows')
@@ -121,6 +121,11 @@ jobs:
         run: |
           cmake --build --target install --preset conan-release
         shell: bash
+
+      - name: Test (Linux or macOS - Release)
+        if: ${{ startsWith(matrix.os, 'ubuntu') || startsWith(matrix.os, 'macos') }}
+        run: |
+          ctest --preset conan-release --output-on-failure
 
       # Debug MODE
 

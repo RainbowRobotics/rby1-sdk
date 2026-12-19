@@ -25,11 +25,13 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 ############################################################
 
 set(BUILD_EXAMPLES OFF CACHE BOOL "Build examples")
+set(RBY1_SDK_BUILD_TESTS OFF CACHE BOOL "Build tests (run with ctest)")
 set(BUILD_LIB_STATIC OFF CACHE BOOL "Build static rby1_sdk library")
 set(BUILD_PYTHON_BINDINGS OFF CACHE BOOL "Build Python bindings using Pybind11")
 set(INSTALL_MODELS ON CACHE BOOL "Install library with models")
 
 message(STATUS "RBY1-SDK: Build examples: " ${BUILD_EXAMPLES})
+message(STATUS "RBY1-SDK: Build tests: " ${RBY1_SDK_BUILD_TESTS})
 
 ############################################################
 # DEPENDENCIES
@@ -86,6 +88,11 @@ if (BUILD_EXAMPLES)
     add_subdirectory(examples/cpp)
     #     target_link_libraries(example_leader_arm PRIVATE Threads::Threads)
 #     target_link_libraries(example_teleoperation_with_joint_mapping PRIVATE Threads::Threads)
+endif ()
+
+if (RBY1_SDK_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif ()
 
 ############################################################

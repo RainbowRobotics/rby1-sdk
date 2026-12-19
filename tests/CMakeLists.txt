@@ -1,0 +1,4 @@
+add_executable(test_dynamics_dynamic_dof dynamics_dynamic_dof_test.cpp)
+target_link_libraries(test_dynamics_dynamic_dof PRIVATE rby1-sdk)
+target_compile_definitions(test_dynamics_dynamic_dof PRIVATE -DMODELS_PATH="${PROJECT_SOURCE_DIR}/models")
+add_test(NAME dynamics_dynamic_dof COMMAND test_dynamics_dynamic_dof)

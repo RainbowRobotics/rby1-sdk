@@ -10,7 +10,10 @@
 
 //  Usage example:
 //      ./example_35_leader_arm_teleop_with_monitor --address 192.168.30.1:50051 --model a --servo 'torso_.*|right_arm_.*|left_arm_.*' --mode position --mode position
-//      ./example_35_leader_arm_teleop_with_monitor --address 192.168.30.1:50051 --model a --leader-arm-model leader_arm_ypr
+//      ./example_35_leader_arm_teleop_with_monitor --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm_ypr
+//
+//  --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF (M v1.3 / v1.4 ship
+//  with the YPR-wrist leader arm). Pass leader_arm or leader_arm_ypr to override it.
 
 //  Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 
@@ -33,10 +36,12 @@
 #include <csignal>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <type_traits>
 #include "dynamixel_sdk.h"
@@ -47,6 +52,7 @@
 #include "rby1-sdk/robot.h"
 #include "rby1-sdk/robot_command_builder.h"
 #include "rby1-sdk/upc/device.h"
+#include "rby1-sdk/upc/leader_arm_model.h"
 
 using namespace rb;
 using namespace std::chrono_literals;
@@ -61,9 +67,44 @@ std::string ToLower(std::string v) {
 void PrintUsage(const char* prog) {
   std::cerr << "Usage: " << prog
             << " --address <server address> [--model a|m] [--power <regex>] [--servo <regex>] [--mode position|impedance]"
-               " [--leader-arm-model leader_arm|leader_arm_ypr]"
+               " [--leader-arm-model auto|leader_arm|leader_arm_ypr]"
             << std::endl;
   std::cerr << "   or: " << prog << " <server address> [model] [power_regex] [servo_regex] [mode]" << std::endl;
+}
+
+bool IsLeaderArmModelRequest(const std::string& requested) {
+  const auto names = upc::GetLeaderArmModelNames();
+  return requested == upc::kLeaderArmModelAuto || std::find(names.begin(), names.end(), requested) != names.end();
+}
+
+// Picks the leader arm URDF from the robot (or the explicit request) and checks that it exists. Called before any
+// power-on or motion: the URDF itself is loaded only in the leader arm thread, after power, servos and the control
+// manager are already on.
+template <typename ModelT>
+std::optional<std::string> ResolveLeaderArmModelPath(const rb::Robot<ModelT>& robot, const std::string& requested) {
+  std::optional<RobotInfo> robot_info;
+  if (requested == upc::kLeaderArmModelAuto) {
+    try {
+      robot_info = robot.GetRobotInfo();
+    } catch (const std::exception& e) {
+      std::cerr << "Warning: Failed to read robot info (" << e.what() << ")." << std::endl;
+    }
+  }
+  const auto selection = upc::SelectLeaderArmModel(requested, robot_info ? &*robot_info : nullptr);
+
+  std::cout << "Leader arm model: " << selection.model << " (" << selection.reason << ")" << std::endl;
+  if (selection.fallback) {
+    std::cerr << "Warning: Could not tell the leader arm model from the robot; using " << selection.model
+              << ". Pass --leader-arm-model " << upc::kLeaderArmYprModelName
+              << " if this leader arm has the YPR wrist." << std::endl;
+  }
+
+  const std::string path = std::string(MODELS_PATH) + selection.model + "/model.urdf";
+  if (!std::filesystem::is_regular_file(path)) {
+    std::cerr << "Error: Leader arm model file not found: " << path << std::endl;
+    return std::nullopt;
+  }
+  return path;
 }
 
 // Protocol version
@@ -908,6 +949,11 @@ int RunTeleoperation(const std::string& address, const std::string& power, const
   }
   std::cout << "Successfully connected to the robot." << std::endl;
 
+  const auto leader_arm_model_path = ResolveLeaderArmModelPath(*robot, leader_arm_model);
+  if (!leader_arm_model_path) {
+    return 1;
+  }
+
   std::cout << "Starting state update..." << std::endl;
 
   robot->StartStateUpdate(
@@ -1048,7 +1094,7 @@ int RunTeleoperation(const std::string& address, const std::string& power, const
   }
 
   std::thread leader_arm_handler(control_loop_for_leader_arm, portHandler, packetHandler, activeIDs,
-                                 MODELS_PATH "/" + leader_arm_model + "/model.urdf");
+                                 *leader_arm_model_path);
 
   auto shutdown_after_leader_started = [&](const std::string& reason) -> int {
     std::cerr << reason << std::endl;
@@ -1342,8 +1388,8 @@ int main(int argc, char** argv) {
   std::string power = kAll;
   std::string servo = kAll;
   std::string mode = "position";
-  // Leader arm model folder under models/: "leader_arm" (original wrist) or "leader_arm_ypr" (YPR wrist)
-  std::string leader_arm_model = "leader_arm";
+  // "auto" (robot model/version decides), or a folder under models/: "leader_arm" (original wrist), "leader_arm_ypr"
+  std::string leader_arm_model = upc::kLeaderArmModelAuto;
 
   if (argc >= 2 && std::string(argv[1]).rfind("--", 0) != 0) {
     address = argv[1];
@@ -1390,7 +1436,7 @@ int main(int argc, char** argv) {
 
   model = ToLower(model);
   mode = ToLower(mode);
-  if (leader_arm_model != "leader_arm" && leader_arm_model != "leader_arm_ypr") {
+  if (!IsLeaderArmModelRequest(leader_arm_model)) {
     std::cerr << "Unknown leader arm model: " << leader_arm_model << std::endl;
     PrintUsage(argv[0]);
     return 1;

@@ -51,8 +51,28 @@ robot = rby.dynamics.Robot(rby.dynamics.load_robot_from_urdf("models/leader_arm_
 assert robot.get_dof() == 14
 ```
 
-The leader arm examples select this model with `--leader-arm-model leader_arm_ypr` (`examples/python/20_*`, `35_*` and
-`examples/cpp/20_*`, `35_*`).
+### Selecting the model
+
+RB-Y1 Model M v1.3 and v1.4 ship with this leader arm; every other robot ships with the original one. The SDK picks the
+model from the robot's `RobotInfo` (`robot_model_name`, `robot_model_version`):
+
+```python
+import rby1_sdk as rby
+
+selection = rby.upc.select_leader_arm_model("auto", robot.get_robot_info())
+print(f"Leader arm model: {selection.model} ({selection.reason})")  # e.g. leader_arm_ypr (auto: M v1.3)
+leader_arm.set_model_path(str(rby.upc.leader_arm_model_path(selection.model)))
+```
+
+- `"leader_arm"` / `"leader_arm_ypr"` instead of `"auto"` force a model on any robot, for example after swapping leader
+  arms.
+- `"auto"` falls back to `leader_arm` with `selection.fallback == True` when the robot does not tell its version: no
+  robot info, an empty or malformed version, or M v1.0 (a core built without a model version also reports v1.0).
+- `leader_arm_model_path` finds the URDF in the installed wheel (`rby1_sdk/models/<model>/model.urdf`) or in a source
+  checkout. C++: `rb::upc::SelectLeaderArmModel` in `rby1-sdk/upc/leader_arm_model.h` returns the folder name.
+
+The leader arm examples (`examples/python/20_*`, `35_*` and `examples/cpp/20_*`, `35_*`) use `--leader-arm-model auto`
+by default and print the chosen model; pass `--leader-arm-model leader_arm_ypr` or `leader_arm` to override it.
 
 ### Other tools
 

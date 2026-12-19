@@ -17,6 +17,8 @@
 #     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --mode impedance
 #     python 35_leader_arm_teleop_with_monitor.py --address 192.168.30.1:50051 --model m --leader-arm-model leader_arm_ypr
 #
+# --leader-arm-model defaults to auto: the robot's model and version pick the leader arm URDF.
+#
 # Copyright (c) 2025 Rainbow Robotics. All rights reserved.
 #
 # DISCLAIMER:
@@ -43,8 +45,10 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 # URDF_PATH = os.path.join(SCRIPT_DIR, "models", "leader_arm", "model.urdf")
 URDF_PATH = os.path.join(SCRIPT_DIR, "../../models/leader_arm", "model.urdf") # /../../models/leader_arm/model.urdf
 MODELS_DIR = os.path.join(SCRIPT_DIR, "../../models")
-# Leader arm model folders under models/: the original wrist and the YPR (parallelogram) wrist
+# Leader arm model folders under models/: the original wrist and the YPR (parallelogram) wrist.
+# "auto" lets the robot's model and version decide (M v1.3 / v1.4 ship with the YPR-wrist leader arm).
 LEADER_ARM_MODELS = ("leader_arm", "leader_arm_ypr")
+LEADER_ARM_MODEL_CHOICES = ("auto",) + LEADER_ARM_MODELS
 LEADER_ARM_DEVICE_NAME = rby.upc.resolve_leader_arm_device_name()
 
 GRIPPER_DIRECTION = False
@@ -952,11 +956,49 @@ def move_leader_arm_to_pose(
     return True
 
 
+def resolve_leader_arm_model_path(robot, requested):
+    """Pick the leader arm URDF and check that it exists, before any power-on or motion (exits on failure)."""
+    select_leader_arm_model = getattr(rby.upc, "select_leader_arm_model", None)
+    if select_leader_arm_model is None:
+        # An rby1-sdk without the resolver cannot map the robot to a leader arm model, so auto keeps leader_arm. It
+        # still loads either URDF: the passive joints of leader_arm_ypr carry in_model_type="fixed".
+        if requested == "auto":
+            model = "leader_arm"
+            logging.warning("This rby1-sdk cannot select the leader arm model from the robot; using leader_arm. "
+                            "Pass --leader-arm-model leader_arm_ypr if this leader arm has the YPR wrist, or "
+                            "upgrade rby1-sdk.")
+            reason = "auto: rby1-sdk without leader arm model selection"
+        else:
+            model = requested
+            reason = "explicit"
+        fallback = False
+    else:
+        robot_info = None
+        if requested == "auto":
+            try:
+                robot_info = robot.get_robot_info()
+            except Exception as e:
+                logging.warning(f"Failed to read robot info ({e}).")
+        selection = select_leader_arm_model(requested, robot_info)
+        model, reason, fallback = selection.model, selection.reason, selection.fallback
+
+    print(f"Leader arm model: {model} ({reason})")
+    if fallback:
+        logging.warning(f"Could not tell the leader arm model from the robot; using {model}. "
+                        "Pass --leader-arm-model leader_arm_ypr if this leader arm has the YPR wrist.")
+
+    path = os.path.join(MODELS_DIR, model, "model.urdf")
+    if not os.path.isfile(path):
+        logging.error(f"Leader arm model file not found: {path}")
+        sys.exit(1)
+    return path
+
+
 # ============================================================
 # Main
 # ============================================================
 def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT_ALIGN_DURATION,
-         leader_arm_model="leader_arm"):
+         leader_arm_model="auto"):
     # ===== 1. CONNECT ROBOT & POWER ON 12V / SERVOS (FIRST) =====
     print("\n[Step 1/5] Connecting to Follower Robot & Powering On 12V / Servos...")
     robot = rby.create_robot(address, model_name)
@@ -967,6 +1009,9 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
     except Exception as e:
         logging.error(f"Failed to connect robot {address}: {e}")
         sys.exit(1)
+
+    # Before the fault reset, power-on and the move to the ready pose: the URDF is loaded only in step 2.
+    leader_arm_model_path = resolve_leader_arm_model_path(robot, leader_arm_model)
 
     supported_model = ["A", "M"]
     supported_control_mode = ["position", "impedance"]
@@ -1052,7 +1097,7 @@ def main(address, model_name, power, servo, control_mode, align_duration=DEFAULT
     leader_arm = LeaderArm(
         control_period=Settings.leader_arm_loop_period,
     )
-    leader_arm.SetModelPath(os.path.join(MODELS_DIR, leader_arm_model, "model.urdf"))
+    leader_arm.SetModelPath(leader_arm_model_path)
     leader_arm.set_max_retries(max_tool_retries=MAX_RETRY_COUNT_TOOL, max_joint_retries=MAX_RETRY_COUNT_JOINT)
     active_ids = leader_arm.initialize(verbose=True)
 
@@ -1600,9 +1645,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--leader-arm-model",
         type=str,
-        default="leader_arm",
-        choices=LEADER_ARM_MODELS,
-        help="Leader arm model folder under models/ (default: 'leader_arm'; 'leader_arm_ypr' for the YPR wrist)",
+        default="auto",
+        choices=LEADER_ARM_MODEL_CHOICES,
+        help="Leader arm model: 'auto' picks it from the robot model and version (default); "
+        "'leader_arm' (original wrist) or 'leader_arm_ypr' (YPR wrist) override it",
     )
     args = parser.parse_args()
 
